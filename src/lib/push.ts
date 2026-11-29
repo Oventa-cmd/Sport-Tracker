@@ -3,10 +3,10 @@
 import { supabase } from '../data/supabase'
 import { followedEventIds } from '../data/followed'
 
-export interface PushPrefs { kickoff: boolean; goals: boolean; final: boolean }
+export interface PushPrefs { soon: boolean; kickoff: boolean; goals: boolean; final: boolean }
 
 const PREFS_KEY = 'push.prefs.v1'
-const defaultPrefs: PushPrefs = { kickoff: true, goals: true, final: true }
+const defaultPrefs: PushPrefs = { soon: true, kickoff: true, goals: true, final: true }
 
 export function loadPrefs(): PushPrefs {
   try {

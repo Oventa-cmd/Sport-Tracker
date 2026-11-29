@@ -13,9 +13,9 @@ interface Ev {
   podium: { id: string; name: string; position: number }[] | null
 }
 interface Inc { id: string; event_id: string; minute: number | null; type: string; player: string | null; details: { score?: string } | null }
-interface Sub { endpoint: string; p256dh: string; auth: string; team_ids: string[]; event_ids: string[] | null; notify_kickoff: boolean; notify_goals: boolean; notify_final: boolean }
+interface Sub { endpoint: string; p256dh: string; auth: string; team_ids: string[]; event_ids: string[] | null; notify_kickoff: boolean; notify_goals: boolean; notify_final: boolean; notify_soon?: boolean | null }
 
-type Kind = 'kickoff' | 'goal' | 'final'
+type Kind = 'soon' | 'kickoff' | 'goal' | 'final'
 interface Note { key: string; kind: Kind; ev: Ev; title: string; body: string }
 
 const typeLabel: Record<string, string> = { penalty: ' (Elfmeter)', own_goal: ' (Eigentor)' }
@@ -26,13 +26,27 @@ export async function notifyNewEvents(db: SupabaseClient): Promise<{ sent: numbe
   const { data: events, error } = await db.from('event_view').select('id,status,start_time,round,competition,home,away,session,podium')
     .gte('start_time', since).lte('start_time', new Date().toISOString()).in('status', ['live', 'finished'])
   if (error) throw error
-  if (!events?.length) return { sent: 0, candidates: 0, seeded: false }
+  // Spiele und Rennen, die in den nächsten 30 Minuten beginnen (Erinnerung)
+  const now = Date.now()
+  const { data: soon, error: soonError } = await db.from('event_view').select('id,status,start_time,round,competition,home,away,session,podium')
+    .gt('start_time', new Date(now).toISOString()).lte('start_time', new Date(now + 30 * 60e3).toISOString())
+    .eq('status', 'scheduled').eq('time_confirmed', true)
+  if (soonError) throw soonError
+  if (!events?.length && !soon?.length) return { sent: 0, candidates: 0, seeded: false }
 
-  const { data: incidents } = await db.from('event_incident').select('id,event_id,minute,type,player,details')
-    .in('event_id', events.map((e) => e.id))
+  const { data: incidents } = events?.length
+    ? await db.from('event_incident').select('id,event_id,minute,type,player,details').in('event_id', events.map((e) => e.id))
+    : { data: [] }
 
   const notes: Note[] = []
-  for (const ev of events as Ev[]) {
+  for (const ev of (soon ?? []) as Ev[]) {
+    const mins = Math.max(1, Math.round((Date.parse(ev.start_time) - now) / 60e3))
+    const what = ev.session
+      ? `Start ${ev.competition.name} · ${ev.round?.split(' · ')[0] ?? ''}${ev.session === 'sprint' ? ' (Sprint)' : ''}`
+      : `Anpfiff ${ev.home?.name ?? '?'} – ${ev.away?.name ?? '?'}`
+    notes.push({ key: `${ev.id}|soon`, kind: 'soon', ev, title: `In ${mins} Min: ${what}`, body: [ev.competition.name, ev.round].filter(Boolean).join(' · ') })
+  }
+  for (const ev of (events ?? []) as Ev[]) {
     if (ev.session) {
       // Rennen: Start und Sieger (sobald das Ergebnis da ist)
       const name = `${ev.competition.name} · ${ev.round?.split(' · ')[0] ?? ''}${ev.session === 'sprint' ? ' (Sprint)' : ''}`
@@ -100,7 +114,7 @@ export async function notifyNewEvents(db: SupabaseClient): Promise<{ sent: numbe
     for (const s of subs as Sub[]) {
       const follows = s.team_ids.some((t) => ids.includes(t)) || (s.event_ids ?? []).includes(n.ev.id)
       if (gone.has(s.endpoint) || !follows) continue
-      if ((n.kind === 'kickoff' && !s.notify_kickoff) || (n.kind === 'goal' && !s.notify_goals) || (n.kind === 'final' && !s.notify_final)) continue
+      if ((n.kind === 'soon' && s.notify_soon === false) || (n.kind === 'kickoff' && !s.notify_kickoff) || (n.kind === 'goal' && !s.notify_goals) || (n.kind === 'final' && !s.notify_final)) continue
       try {
         const r = await sendPush(s, { title: n.title, body: n.body, url: `/spiel/${encodeURIComponent(n.ev.id)}`, tag: `${n.ev.id}|${n.kind}` }, keys, VAPID_SUBJECT)
         if (r.gone) gone.add(s.endpoint)

@@ -10,6 +10,7 @@ import { dayDiff, formatDay, formatLongDate, fromDateParam, relativeDay, startOf
 import { DatePickerButton, DayStrip } from '../components/DayStrip'
 import type { EventWithTeams } from '../domain/types'
 import { sportOfId, useSport } from '../app/sport'
+import { NextUp } from '../components/NextUp'
 
 export function TodayPage() {
   // Gewählter Tag steht in der URL (?tag=2026-12-05), so bleibt er nach dem Zurückkommen erhalten
@@ -42,7 +43,7 @@ export function TodayPage() {
   const favToday = (data ?? []).filter(isFav)
 
   // Spielen die Favoriten an diesem Tag nicht: nächstes Spiel anzeigen
-  const favEvents = useTeamEvents(favToday.length === 0 ? favIds : [])
+  const favEvents = useTeamEvents(favToday.length === 0 && !isToday ? favIds : [])
   const nextFav = favEvents.data?.find((e) => e.status !== 'finished' && Date.parse(e.start_time) > Date.now())
 
   // Nach Wettbewerb gruppieren, Reihenfolge über sort_order
@@ -84,6 +85,7 @@ export function TodayPage() {
       )}
 
       <div key={dayKey} className={anim.current}>
+      {isToday && <NextUp sport={sport} favIds={favIds} />}
       {isLoading && <p className="p-4 text-[var(--color-muted)]">Lade Spiele …</p>}
       {error && <p className="p-4 text-[var(--color-live)]">Konnte Spiele nicht laden. Zeige letzten Stand, falls vorhanden.</p>}
       {data && data.length === 0 && (
@@ -103,7 +105,7 @@ export function TodayPage() {
           {favToday.map((e) => <MatchCard key={e.id} e={e} showCompetition highlightIds={favIds} />)}
         </Section>
       )}
-      {favToday.length === 0 && nextFav && (
+      {favToday.length === 0 && !isToday && nextFav && (
         <Section title={sport.id === 'football' ? 'Nächstes Spiel deiner Favoriten' : 'Nächstes Rennen'}>
           <MatchCard e={nextFav} showDate showCompetition highlightIds={favIds} />
         </Section>

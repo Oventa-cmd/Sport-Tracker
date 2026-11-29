@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
         const prefs = (body.prefs ?? {}) as Record<string, unknown>
         const { error } = await db.from('push_subscription').upsert({
           endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth, team_ids: teamIds, event_ids: eventIds,
-          notify_kickoff: prefs.kickoff !== false, notify_goals: prefs.goals !== false, notify_final: prefs.final !== false,
+          notify_kickoff: prefs.kickoff !== false, notify_goals: prefs.goals !== false, notify_final: prefs.final !== false, notify_soon: prefs.soon !== false,
           updated_at: new Date().toISOString(),
         })
         if (error) throw error

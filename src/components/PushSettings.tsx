@@ -6,7 +6,8 @@ import {
 } from '../lib/push'
 
 const labels: [keyof PushPrefs, string][] = [
-  ['kickoff', 'Anpfiff'],
+  ['soon', '30 Min vorher'],
+  ['kickoff', 'Anpfiff / Start'],
   ['goals', 'Tore'],
   ['final', 'Endstand'],
 ]

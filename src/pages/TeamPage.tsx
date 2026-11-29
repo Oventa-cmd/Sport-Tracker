@@ -6,6 +6,7 @@ import { Hint, Section } from '../components/EventSection'
 import { MatchCard } from '../components/MatchCard'
 import { TeamLogo } from '../components/TeamLogo'
 import { useTeam, useTeamEvents, useTeamStandings } from '../data/queries'
+import { FormGuide } from '../components/FormGuide'
 import { Link } from 'react-router-dom'
 import { competitionPath } from '../lib/paths'
 import { calendarAvailable, subscribeUrl } from '../lib/calendar'
@@ -82,6 +83,8 @@ export function TeamPage() {
           </Link>
         )
       })}
+
+      {!isRacer && <FormGuide teamId={id} results={results} />}
 
       {calendarAvailable && !isRacer && (
         <div className="mx-4 mt-2">

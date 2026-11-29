@@ -4,6 +4,7 @@ import { useRaceResults } from '../data/queries'
 import { teamPath } from '../lib/paths'
 import { Hint } from './EventSection'
 import { sessionLabel, sportIcon } from './MatchCard'
+import { flagOf } from '../lib/flags'
 import { TrackMap, useTrackLength } from './TrackMap'
 
 const dateTime = new Intl.DateTimeFormat('de-DE', {
@@ -48,7 +49,7 @@ export function RaceHeader({ e }: { e: EventWithTeams }) {
   const length = useTrackLength(e.venue)
   return (
     <section className="mx-4 mt-2 rounded-xl bg-[var(--color-surface)] p-4 text-center">
-      <p className="text-3xl" aria-hidden="true">{sportIcon[e.sport_id ?? ''] ?? '🏁'}</p>
+      <p className="text-3xl" aria-hidden="true">{flagOf(e.venue) ?? sportIcon[e.sport_id ?? ''] ?? '🏁'}</p>
       <p className="mt-1 text-xl font-bold">{gp}</p>
       <p className="text-sm text-[var(--color-muted)]">{[sessionLabel(e.session), lauf].filter(Boolean).join(' · ')}</p>
       <p className="mt-2 text-sm">

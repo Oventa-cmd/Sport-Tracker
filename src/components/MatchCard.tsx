@@ -6,6 +6,7 @@ import { liveMinuteLabel } from '../lib/liveMinute'
 import { TeamLogo } from './TeamLogo'
 import { useFollowedEvents } from '../data/followed'
 import { TrackMap } from './TrackMap'
+import { flagOf } from '../lib/flags'
 
 function Status({ e, showDate }: { e: EventWithTeams; showDate: boolean }) {
   if (e.status === 'live') {
@@ -50,7 +51,7 @@ function RaceBody({ e, showCompetition, highlightIds }: { e: EventWithTeams; sho
     <>
       {showCompetition && <div className="truncate text-[11px] text-[var(--color-muted)]">{e.competition.name}</div>}
       <div className="flex items-center gap-2">
-        <span aria-hidden="true">{sportIcon[e.sport_id ?? ''] ?? '🏁'}</span>
+        <span aria-hidden="true">{flagOf(e.venue) ?? sportIcon[e.sport_id ?? ''] ?? '🏁'}</span>
         <span className="flex-1 truncate font-medium">{gp || e.competition.name}</span>
         <span className="shrink-0 rounded bg-black/5 px-1.5 py-0.5 text-[11px] text-[var(--color-muted)] dark:bg-white/10">{sessionLabel(e.session)}</span>
       </div>

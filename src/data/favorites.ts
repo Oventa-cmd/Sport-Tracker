@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { Team } from '../domain/types'
 
 // Favoriten liegen lokal auf dem Gerät (localStorage).
-// Ab Meilenstein 5 (Push) speichern wir sie zusätzlich in Supabase.
+// Ist Push aktiv, bekommt der Server die Favoriten-IDs mit dem Push-Abo (src/lib/push.ts).
 export type FavoriteTeam = Pick<Team, 'id' | 'name' | 'short_name' | 'logo_url'>
 
 const KEY = 'favorites.v1'

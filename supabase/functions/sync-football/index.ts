@@ -3,6 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { fetchOpenLigaDB } from '../_shared/providers/openligadb.ts'
 import type { SyncBatch } from '../_shared/model.ts'
+import { notifyNewEvents } from '../_shared/notify.ts'
 
 // SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase automatisch bereit.
 // Der Service-Role-Key bleibt auf dem Server und darf nie ins Frontend.
@@ -32,8 +33,10 @@ Deno.serve(async () => {
   try {
     const batch = await fetchOpenLigaDB()
     await save(batch)
+    // Push-Fehler sollen den Datenabruf nicht scheitern lassen
+    const push = await notifyNewEvents(db).catch((e) => ({ error: String(e) }))
     return Response.json({
-      ok: true, events: batch.events.length, teams: batch.teams.length,
+      ok: true, push, events: batch.events.length, teams: batch.teams.length,
       standings: batch.standings.length, ms: Date.now() - started,
     })
   } catch (e) {

@@ -8,6 +8,8 @@ import { SettingsPage } from '../pages/SettingsPage'
 import { CompetitionPage } from '../pages/CompetitionPage'
 import { TeamPage } from '../pages/TeamPage'
 import { EventPage } from '../pages/EventPage'
+import { useFavorites } from '../data/favorites'
+import { syncFavorites } from '../lib/push'
 
 export function App() {
   // Beim Seitenwechsel nach oben scrollen
@@ -16,6 +18,15 @@ export function App() {
   useEffect(() => {
     main.current?.scrollTo(0, 0)
   }, [pathname])
+
+  // Favoriten an das Push-Abo melden (nur wenn Push aktiv ist)
+  const favKey = useFavorites().ids.join(',')
+  useEffect(() => {
+    const t = setTimeout(() => {
+      syncFavorites(favKey ? favKey.split(',') : []).catch(() => {})
+    }, 1000)
+    return () => clearTimeout(t)
+  }, [favKey])
 
   return (
     <div className="flex h-full flex-col">

@@ -39,30 +39,11 @@ export default defineConfig({
         background_color: '#0b0f14',
         theme_color: '#0b0f14',
       },
-      workbox: {
-        navigateFallback: '/index.html',
-        runtimeCaching: [
-          {
-            // Daten von Supabase: erst Netz, bei Offline der letzte Stand aus dem Cache
-            urlPattern: ({ url }) => url.hostname.endsWith('.supabase.co'),
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-data',
-              networkTimeoutSeconds: 5,
-              expiration: { maxEntries: 200, maxAgeSeconds: 7 * 24 * 3600 },
-            },
-          },
-          {
-            // Logos und Flaggen
-            urlPattern: ({ request }) => request.destination === 'image',
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'images',
-              expiration: { maxEntries: 500, maxAgeSeconds: 30 * 24 * 3600 },
-            },
-          },
-        ],
-      },
+      // Eigener Service Worker (src/sw.ts) wegen Push-Empfang
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,ico}', 'pwa-192x192.png'] },
     }),
   ],
 })

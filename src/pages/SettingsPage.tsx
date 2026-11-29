@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
+import { PushSettings } from '../components/PushSettings'
 
 const buildTime = new Date(__BUILD_TIME__).toLocaleString('de-DE', {
   day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -53,6 +54,8 @@ export function SettingsPage() {
             </p>
           )}
         </section>
+
+        <PushSettings standalone={standalone} />
 
         <section className="rounded-xl bg-[var(--color-surface)] p-4 text-xs text-[var(--color-muted)]">
           <p>Datenquellen: OpenLigaDB (Lizenz ODbL, openligadb.de).</p>

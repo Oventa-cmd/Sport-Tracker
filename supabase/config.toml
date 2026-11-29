@@ -1,0 +1,5 @@
+project_id = "sport-tracker"
+
+[functions.sync-football]
+# Cron ruft mit dem anon-Key auf; JWT-Prüfung bleibt an.
+verify_jwt = true

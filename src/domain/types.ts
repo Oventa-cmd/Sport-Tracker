@@ -1,0 +1,93 @@
+// Generisches Datenmodell, gilt für alle Sportarten.
+// Spiegelt die Tabellen in supabase/migrations/0001_init.sql.
+
+export type SportId = 'football' | 'formula1' | 'basketball' | 'handball'
+
+export type CompetitionType = 'league' | 'cup' | 'tournament' | 'friendly' | 'series'
+
+export interface Competition {
+  id: string
+  sport_id: SportId
+  name: string
+  short_name: string | null
+  type: CompetitionType
+  country: string | null
+  logo_url: string | null
+  sort_order: number
+}
+
+export interface Season {
+  id: string
+  competition_id: string
+  label: string // z. B. "2026/27"
+  starts_on: string | null
+  ends_on: string | null
+  is_current: boolean
+}
+
+export type TeamKind = 'club' | 'national' | 'driver' | 'constructor'
+
+export interface Team {
+  id: string
+  sport_id: SportId
+  name: string
+  short_name: string | null
+  kind: TeamKind
+  country: string | null
+  logo_url: string | null
+}
+
+export type EventStatus = 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled'
+
+export interface SportEvent {
+  id: string
+  season_id: string
+  round: string | null // Spieltag, Runde, Grand Prix …
+  start_time: string // ISO, UTC
+  status: EventStatus
+  minute: number | null
+  venue: string | null
+  updated_at: string
+}
+
+export type ParticipantRole = 'home' | 'away' | 'participant'
+
+export interface EventParticipant {
+  event_id: string
+  team_id: string
+  role: ParticipantRole
+  score: number | null
+  position: number | null // Platzierung (z. B. F1)
+}
+
+export type IncidentType = 'goal' | 'own_goal' | 'penalty' | 'yellow' | 'red' | 'substitution' | 'other'
+
+export interface EventIncident {
+  id: string
+  event_id: string
+  team_id: string | null
+  minute: number | null
+  type: IncidentType
+  player: string | null
+  details: Record<string, unknown> | null
+}
+
+export interface Standing {
+  season_id: string
+  team_id: string
+  rank: number
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  goals_for: number
+  goals_against: number
+  points: number
+}
+
+// Zusammengesetzte Sicht für die Oberfläche
+export interface EventWithTeams extends SportEvent {
+  competition: Pick<Competition, 'id' | 'name' | 'short_name' | 'logo_url' | 'sort_order'>
+  home: (Pick<Team, 'id' | 'name' | 'short_name' | 'logo_url'> & { score: number | null }) | null
+  away: (Pick<Team, 'id' | 'name' | 'short_name' | 'logo_url'> & { score: number | null }) | null
+}

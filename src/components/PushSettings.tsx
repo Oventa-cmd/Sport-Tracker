@@ -89,8 +89,8 @@ export function PushSettings({ standalone }: { standalone: boolean }) {
       )}
       <p className="px-4 py-3 text-xs text-[var(--color-muted)]">
         {note ?? (ids.length
-          ? `Für deine ${ids.length} Favoriten: Anpfiff, Tore und Endstand (ca. 2 Min verzögert).`
-          : 'Markiere zuerst Vereine als Favorit (Stern), dann bekommst du ihre Spiele als Mitteilung.')}
+          ? `Für deine ${ids.length} Favoriten und Spiele mit Glocke: Anpfiff, Tore und Endstand (ca. 2 Min verzögert).`
+          : 'Markiere Vereine als Favorit (Stern) oder tippe bei einem Spiel auf die Glocke.')}
       </p>
     </section>
   )

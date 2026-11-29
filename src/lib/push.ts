@@ -1,6 +1,7 @@
 // Web-Push im Browser: Abo anlegen, an den Server melden, Favoriten aktuell halten.
 // Auf dem iPhone nur in der installierten App (Home-Bildschirm) ab iOS 16.4.
 import { supabase } from '../data/supabase'
+import { followedEventIds } from '../data/followed'
 
 export interface PushPrefs { kickoff: boolean; goals: boolean; final: boolean }
 
@@ -47,7 +48,12 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 }
 
 async function register(sub: PushSubscription, teamIds: string[], prefs: PushPrefs) {
-  await call({ action: 'subscribe', subscription: sub.toJSON(), teamIds, prefs })
+  await call({ action: 'subscribe', subscription: sub.toJSON(), teamIds, eventIds: followedEventIds(), prefs })
+}
+
+export async function isPushActive(): Promise<boolean> {
+  if (!pushSupported() || Notification.permission !== 'granted') return false
+  return !!(await currentSubscription().catch(() => null))
 }
 
 // Muss direkt aus einem Tipp heraus aufgerufen werden (iOS verlangt das)
@@ -83,7 +89,7 @@ export async function sendTestPush(): Promise<void> {
   if (!r.ok) throw new Error(r.error ?? `Push-Dienst antwortet mit ${r.status}`)
 }
 
-// Favoriten geändert -> Server informieren (nur wenn Push aktiv ist)
+// Favoriten oder verfolgte Spiele geändert -> Server informieren (nur wenn Push aktiv ist)
 export async function syncFavorites(teamIds: string[]): Promise<void> {
   const sub = await currentSubscription()
   if (sub && Notification.permission === 'granted') await register(sub, teamIds, loadPrefs())

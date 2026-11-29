@@ -1,6 +1,6 @@
 // Edge Function für Push-Abos der App.
 //   {action:'key'}                                   -> öffentlicher VAPID-Schlüssel
-//   {action:'subscribe', subscription, teamIds, prefs} -> Abo speichern/aktualisieren
+//   {action:'subscribe', subscription, teamIds, eventIds, prefs} -> Abo speichern/aktualisieren
 //   {action:'unsubscribe', endpoint}                 -> Abo löschen
 //   {action:'test', endpoint}                        -> Test-Meldung an dieses Gerät
 // Aufruf mit dem öffentlichen anon-Key (verify_jwt = true).
@@ -46,9 +46,10 @@ Deno.serve(async (req) => {
         const sub = body.subscription as { endpoint?: string; keys?: { p256dh?: string; auth?: string } }
         if (!validEndpoint(sub?.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) return json({ error: 'Ungültiges Abo' }, 400)
         const teamIds = (Array.isArray(body.teamIds) ? body.teamIds : []).map(String).slice(0, 50)
+        const eventIds = (Array.isArray(body.eventIds) ? body.eventIds : []).map(String).slice(0, 100)
         const prefs = (body.prefs ?? {}) as Record<string, unknown>
         const { error } = await db.from('push_subscription').upsert({
-          endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth, team_ids: teamIds,
+          endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth, team_ids: teamIds, event_ids: eventIds,
           notify_kickoff: prefs.kickoff !== false, notify_goals: prefs.goals !== false, notify_final: prefs.final !== false,
           updated_at: new Date().toISOString(),
         })

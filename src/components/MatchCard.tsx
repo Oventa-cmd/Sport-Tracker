@@ -4,6 +4,7 @@ import { formatShortDate, formatTime } from '../lib/date'
 import { eventPath } from '../lib/paths'
 import { liveMinuteLabel } from '../lib/liveMinute'
 import { TeamLogo } from './TeamLogo'
+import { useFollowedEvents } from '../data/followed'
 
 function Status({ e, showDate }: { e: EventWithTeams; showDate: boolean }) {
   if (e.status === 'live') {
@@ -41,10 +42,16 @@ interface Props {
 // Ein Spiel in der Liste. Tippen öffnet den Live-Ticker.
 export function MatchCard({ e, showDate = false, showCompetition = false, highlightIds = [] }: Props) {
   const showScore = e.status === 'live' || e.status === 'finished'
+  const followed = useFollowedEvents().isFollowed(e.id) && e.status !== 'finished'
   return (
     <Link to={eventPath(e.id)} className="flex min-h-[64px] items-center gap-3 px-4 py-2 active:bg-black/5 dark:active:bg-white/5">
       <div className="w-12 shrink-0 text-center text-sm">
         <Status e={e} showDate={showDate} />
+        {followed && (
+          <svg viewBox="0 0 24 24" className="mx-auto mt-0.5 h-3.5 w-3.5" fill="var(--color-accent)" stroke="var(--color-accent)" strokeWidth="1.8" strokeLinejoin="round" aria-label="Mitteilungen an">
+            <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 4a2 2 0 0 0 4 0" />
+          </svg>
+        )}
       </div>
       <div className="min-w-0 flex-1">
         {showCompetition && (

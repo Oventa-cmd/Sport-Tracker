@@ -10,6 +10,7 @@ import { CompetitionPage } from '../pages/CompetitionPage'
 import { TeamPage } from '../pages/TeamPage'
 import { EventPage } from '../pages/EventPage'
 import { useFavorites } from '../data/favorites'
+import { useFollowedEvents } from '../data/followed'
 import { syncFavorites } from '../lib/push'
 import { TABS, currentPageSwipe, goBack, isTabRoot, tabOf, type NavState, type TabRoot } from './nav'
 import { useGestures } from './useGestures'
@@ -88,14 +89,15 @@ export function App() {
     onRefresh: () => queryClient.refetchQueries({ type: 'active' }),
   })
 
-  // Favoriten an das Push-Abo melden (nur wenn Push aktiv ist)
+  // Favoriten und verfolgte Spiele an das Push-Abo melden (nur wenn Push aktiv ist)
   const favKey = useFavorites().ids.join(',')
+  const followKey = useFollowedEvents().ids.join(',')
   useEffect(() => {
     const t = setTimeout(() => {
       syncFavorites(favKey ? favKey.split(',') : []).catch(() => {})
     }, 1000)
     return () => clearTimeout(t)
-  }, [favKey])
+  }, [favKey, followKey])
 
   return (
     <div className="flex h-full flex-col">

@@ -1,5 +1,5 @@
 // Erkennt neue Ereignisse (Anpfiff, Tor, Abpfiff) und schickt Push an alle Geräte,
-// die einen der beteiligten Vereine als Favorit haben.
+// die einen der beteiligten Vereine als Favorit haben oder genau dieses Spiel verfolgen.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { getVapidKeys, VAPID_SUBJECT } from './vapid.ts'
 import { sendPush } from './webpush.ts'
@@ -11,7 +11,7 @@ interface Ev {
   away: { id: string; name: string; short_name: string | null; score: number | null } | null
 }
 interface Inc { id: string; event_id: string; minute: number | null; type: string; player: string | null; details: { score?: string } | null }
-interface Sub { endpoint: string; p256dh: string; auth: string; team_ids: string[]; notify_kickoff: boolean; notify_goals: boolean; notify_final: boolean }
+interface Sub { endpoint: string; p256dh: string; auth: string; team_ids: string[]; event_ids: string[] | null; notify_kickoff: boolean; notify_goals: boolean; notify_final: boolean }
 
 type Kind = 'kickoff' | 'goal' | 'final'
 interface Note { key: string; kind: Kind; ev: Ev; title: string; body: string }
@@ -62,8 +62,15 @@ export async function notifyNewEvents(db: SupabaseClient): Promise<{ sent: numbe
   if (toSend.length === 0) return { sent: 0, candidates: notes.length, seeded }
 
   const teamIds = [...new Set(toSend.flatMap((n) => [n.ev.home?.id, n.ev.away?.id].filter(Boolean) as string[]))]
-  const { data: subs } = await db.from('push_subscription').select('*').overlaps('team_ids', teamIds)
-  if (!subs?.length) return { sent: 0, candidates: notes.length, seeded }
+  const eventIds = [...new Set(toSend.map((n) => n.ev.id))]
+  const [byTeam, byEvent] = await Promise.all([
+    db.from('push_subscription').select('*').overlaps('team_ids', teamIds),
+    db.from('push_subscription').select('*').overlaps('event_ids', eventIds),
+  ])
+  if (byTeam.error) throw byTeam.error
+  if (byEvent.error) throw byEvent.error
+  const subs = [...new Map([...(byTeam.data ?? []), ...(byEvent.data ?? [])].map((s) => [s.endpoint, s])).values()]
+  if (!subs.length) return { sent: 0, candidates: notes.length, seeded }
 
   const keys = await getVapidKeys(db)
   let sent = 0
@@ -71,7 +78,8 @@ export async function notifyNewEvents(db: SupabaseClient): Promise<{ sent: numbe
   for (const n of toSend) {
     const ids = [n.ev.home?.id, n.ev.away?.id]
     for (const s of subs as Sub[]) {
-      if (gone.has(s.endpoint) || !s.team_ids.some((t) => ids.includes(t))) continue
+      const follows = s.team_ids.some((t) => ids.includes(t)) || (s.event_ids ?? []).includes(n.ev.id)
+      if (gone.has(s.endpoint) || !follows) continue
       if ((n.kind === 'kickoff' && !s.notify_kickoff) || (n.kind === 'goal' && !s.notify_goals) || (n.kind === 'final' && !s.notify_final)) continue
       try {
         const r = await sendPush(s, { title: n.title, body: n.body, url: `/spiel/${encodeURIComponent(n.ev.id)}`, tag: `${n.ev.id}|${n.kind}` }, keys, VAPID_SUBJECT)

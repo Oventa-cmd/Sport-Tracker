@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { Hint } from '../components/EventSection'
@@ -7,6 +8,8 @@ import { liveMinuteLabel } from '../lib/liveMinute'
 import { teamPath } from '../lib/paths'
 import { calendarAvailable, eventIcsUrl } from '../lib/calendar'
 import { CalendarButton } from '../components/CalendarButton'
+import { FollowBell } from '../components/FollowBell'
+import { useFavorites } from '../data/favorites'
 import type { EventIncident, EventWithTeams } from '../domain/types'
 
 const dateTime = new Intl.DateTimeFormat('de-DE', {
@@ -68,10 +71,26 @@ export function EventPage() {
   const showScore = e && (e.status === 'live' || e.status === 'finished')
   // Neueste Ereignisse oben, wie in einem Ticker
   const incidents = [...(data?.incidents ?? [])].reverse()
+  const [toast, setToast] = useState<string | null>(null)
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 3500)
+    return () => clearTimeout(t)
+  }, [toast])
+  const { ids: favIds } = useFavorites()
+  const viaFavorite = !!e && [e.home?.id, e.away?.id].some((x) => x && favIds.includes(x))
+  // Glocke nur für Spiele, die noch nicht vorbei sind
+  const canFollow = !!e && (e.status === 'scheduled' || e.status === 'live')
 
   return (
     <>
-      <PageHeader title={e?.competition.name ?? 'Spiel'} back />
+      <PageHeader title={e?.competition.name ?? 'Spiel'} back
+        action={canFollow && !viaFavorite && e ? <FollowBell e={e} onMessage={setToast} /> : undefined} />
+      {toast && (
+        <div role="status" className="anim-forward mx-4 mt-2 rounded-xl bg-[var(--color-surface)] px-4 py-3 text-sm font-medium">
+          {toast}
+        </div>
+      )}
       {isLoading && <Hint>Lade Spiel …</Hint>}
       {error && <Hint>Konnte Spiel nicht laden.</Hint>}
       {data && !e && <Hint>Spiel nicht gefunden.</Hint>}
@@ -104,6 +123,12 @@ export function EventPage() {
               <CalendarButton href={eventIcsUrl(e.id)}>Zum Kalender hinzufügen</CalendarButton>
 
             </div>
+          )}
+
+          {canFollow && viaFavorite && (
+            <p className="mx-4 mt-3 text-xs text-[var(--color-muted)]">
+              Mitteilungen kommen über deinen Favoriten, wenn sie in den Einstellungen an sind.
+            </p>
           )}
 
           {e.status === 'scheduled' && e.time_confirmed === false && (

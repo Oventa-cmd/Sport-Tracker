@@ -55,6 +55,7 @@ create table event (
   updated_at timestamptz not null default now()
 );
 create index event_start_time_idx on event (start_time);
+create index event_season_idx on event (season_id);
 
 create table event_participant (
   event_id text not null references event(id) on delete cascade,
@@ -76,6 +77,7 @@ create table event_incident (
   details  jsonb
 );
 create index event_incident_event_idx on event_incident (event_id);
+create index event_incident_team_idx on event_incident (team_id);
 
 create table standing (
   season_id     text not null references season(id) on delete cascade,
@@ -90,6 +92,7 @@ create table standing (
   points        int not null default 0,
   primary key (season_id, team_id)
 );
+create index standing_team_idx on standing (team_id);
 
 -- Verknüpft unsere IDs mit den IDs anderer Anbieter (football-data.org, API-Football …)
 create table external_ref (

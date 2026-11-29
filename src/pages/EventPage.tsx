@@ -11,6 +11,7 @@ import { CalendarButton } from '../components/CalendarButton'
 import { FollowBell } from '../components/FollowBell'
 import { useFavorites } from '../data/favorites'
 import { RaceHeader, RaceResults } from '../components/RaceDetail'
+import { F1Weekend } from '../components/F1Weekend'
 import type { EventIncident, EventWithTeams } from '../domain/types'
 
 const dateTime = new Intl.DateTimeFormat('de-DE', {
@@ -140,6 +141,8 @@ export function EventPage() {
             </p>
           )}
 
+          {e.session && e.id.startsWith('f1:') && e.status === 'scheduled' && <F1Weekend eventId={e.id} highlightIds={favIds} />}
+
           <h2 className="mx-4 mt-5 mb-1 text-xs font-semibold tracking-wide text-[var(--color-muted)] uppercase">{e.session ? 'Ergebnis' : 'Ticker'}</h2>
           {e.session ? <RaceResults e={e} highlightIds={favIds} /> : incidents.length > 0 ? (
             <ul className="mx-4 divide-y divide-black/5 overflow-hidden rounded-xl bg-[var(--color-surface)] dark:divide-white/5">
@@ -148,6 +151,7 @@ export function EventPage() {
           ) : (
             <Hint>{e.status === 'scheduled' ? 'Das Spiel hat noch nicht begonnen.' : 'Noch keine Tore.'}</Hint>
           )}
+          {e.session && e.id.startsWith('f1:') && e.status !== 'scheduled' && <F1Weekend eventId={e.id} highlightIds={favIds} />}
           <p className="p-4 text-center text-xs text-[var(--color-muted)]">
             {e.status === 'live' && !e.session && 'Aktualisiert alle 30 Sekunden. Minute geschätzt. '}
             {dataUpdatedAt > 0 && `Stand ${new Date(dataUpdatedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`}

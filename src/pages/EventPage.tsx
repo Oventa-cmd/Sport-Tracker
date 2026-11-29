@@ -5,6 +5,8 @@ import { TeamLogo } from '../components/TeamLogo'
 import { useEvent } from '../data/queries'
 import { liveMinuteLabel } from '../lib/liveMinute'
 import { teamPath } from '../lib/paths'
+import { calendarAvailable, eventIcsUrl } from '../lib/calendar'
+import { CalendarButton } from '../components/CalendarButton'
 import type { EventIncident, EventWithTeams } from '../domain/types'
 
 const dateTime = new Intl.DateTimeFormat('de-DE', {
@@ -89,6 +91,12 @@ export function EventPage() {
             </div>
             {e.venue && <p className="mt-3 text-center text-xs text-[var(--color-muted)]">{e.venue}</p>}
           </section>
+
+          {calendarAvailable && e.status === 'scheduled' && (
+            <div className="mx-4 mt-3">
+              <CalendarButton href={eventIcsUrl(e.id)}>Zum Kalender hinzufügen</CalendarButton>
+            </div>
+          )}
 
           <h2 className="mx-4 mt-5 mb-1 text-xs font-semibold tracking-wide text-[var(--color-muted)] uppercase">Ticker</h2>
           {incidents.length > 0 ? (

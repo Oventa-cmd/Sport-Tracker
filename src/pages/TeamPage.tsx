@@ -8,6 +8,8 @@ import { TeamLogo } from '../components/TeamLogo'
 import { useTeam, useTeamEvents, useTeamStandings } from '../data/queries'
 import { Link } from 'react-router-dom'
 import { competitionPath } from '../lib/paths'
+import { calendarAvailable, subscribeUrl } from '../lib/calendar'
+import { CalendarButton } from '../components/CalendarButton'
 import { useCompetitions } from '../data/queries'
 
 type Tab = 'upcoming' | 'results'
@@ -78,6 +80,12 @@ export function TeamPage() {
           </Link>
         )
       })}
+
+      {calendarAvailable && (
+        <div className="mx-4 mt-2">
+          <CalendarButton href={subscribeUrl([id])}>Spielplan im Kalender abonnieren</CalendarButton>
+        </div>
+      )}
 
       {isLoading && <Hint>Lade Spiele …</Hint>}
       {error && <Hint>Konnte Spiele nicht laden.</Hint>}

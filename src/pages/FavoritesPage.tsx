@@ -4,9 +4,11 @@ import { Hint } from '../components/EventSection'
 import { TeamList } from '../components/TeamList'
 import { useFavorites } from '../data/favorites'
 import { useTeamSearch } from '../data/queries'
+import { calendarAvailable, subscribeUrl } from '../lib/calendar'
+import { CalendarButton } from '../components/CalendarButton'
 
 export function FavoritesPage() {
-  const { favorites } = useFavorites()
+  const { favorites, ids } = useFavorites()
   const [term, setTerm] = useState('')
   const search = useTeamSearch(term)
   const searching = term.trim().length >= 2
@@ -35,7 +37,18 @@ export function FavoritesPage() {
         ) : favorites.length === 0 ? (
           <Hint>Noch keine Favoriten. Suche oben nach deinem Verein und tippe auf den Stern.</Hint>
         ) : (
-          <TeamList teams={favorites} />
+          <>
+            <TeamList teams={favorites} />
+            {calendarAvailable && (
+              <div className="mt-4">
+                <CalendarButton href={subscribeUrl(ids)}>Alle Favoriten im Kalender abonnieren</CalendarButton>
+                <p className="mt-2 text-xs text-[var(--color-muted)]">
+                  Der Kalender aktualisiert Termine und Ergebnisse selbstständig. Änderst du deine Favoriten,
+                  lösche das alte Abo in der Kalender-App und abonniere neu.
+                </p>
+              </div>
+            )}
+          </>
         )}
       </div>
     </>

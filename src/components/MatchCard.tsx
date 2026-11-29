@@ -1,38 +1,53 @@
+import { Link } from 'react-router-dom'
 import type { EventWithTeams } from '../domain/types'
-import { formatTime } from '../lib/date'
+import { formatShortDate, formatTime } from '../lib/date'
+import { teamPath } from '../lib/paths'
 import { TeamLogo } from './TeamLogo'
 
-function Status({ e }: { e: EventWithTeams }) {
+function Status({ e, showDate }: { e: EventWithTeams; showDate: boolean }) {
   if (e.status === 'live') {
     return <span className="font-semibold text-[var(--color-live)]">{e.minute ?? ''}'</span>
   }
-  if (e.status === 'finished') return <span className="text-[var(--color-muted)]">Ende</span>
-  if (e.status === 'postponed') return <span className="text-[var(--color-muted)]">Verl.</span>
-  if (e.status === 'cancelled') return <span className="text-[var(--color-muted)]">Abges.</span>
-  return <span className="text-[var(--color-muted)]">{formatTime(e.start_time)}</span>
+  const date = showDate && <span className="block text-xs">{formatShortDate(e.start_time)}</span>
+  if (e.status === 'finished') return <span className="text-[var(--color-muted)]">{date}{showDate ? '' : 'Ende'}</span>
+  if (e.status === 'postponed') return <span className="text-[var(--color-muted)]">{date}Verl.</span>
+  if (e.status === 'cancelled') return <span className="text-[var(--color-muted)]">{date}Abges.</span>
+  return <span className="text-[var(--color-muted)]">{date}{formatTime(e.start_time)}</span>
 }
 
-function Row({ team, showScore }: { team: EventWithTeams['home']; showScore: boolean }) {
+function Row({ team, showScore, highlight }: { team: EventWithTeams['home']; showScore: boolean; highlight: boolean }) {
   if (!team) return <div className="h-7 text-[var(--color-muted)]">offen</div>
   return (
-    <div className="flex h-7 items-center gap-2">
+    <Link to={teamPath(team.id)} className="flex h-7 items-center gap-2">
       <TeamLogo url={team.logo_url} name={team.short_name ?? team.name} />
-      <span className="flex-1 truncate">{team.name}</span>
+      <span className={`flex-1 truncate ${highlight ? 'font-semibold' : ''}`}>{team.name}</span>
       {showScore && <span className="w-6 text-right font-semibold tabular-nums">{team.score ?? '-'}</span>}
-    </div>
+    </Link>
   )
 }
 
-export function MatchCard({ e }: { e: EventWithTeams }) {
+interface Props {
+  e: EventWithTeams
+  showDate?: boolean
+  showCompetition?: boolean
+  highlightIds?: string[]
+}
+
+export function MatchCard({ e, showDate = false, showCompetition = false, highlightIds = [] }: Props) {
   const showScore = e.status === 'live' || e.status === 'finished'
   return (
     <div className="flex min-h-[64px] items-center gap-3 px-4 py-2">
       <div className="w-12 shrink-0 text-center text-sm">
-        <Status e={e} />
+        <Status e={e} showDate={showDate} />
       </div>
       <div className="flex-1">
-        <Row team={e.home} showScore={showScore} />
-        <Row team={e.away} showScore={showScore} />
+        {showCompetition && (
+          <div className="truncate text-[11px] text-[var(--color-muted)]">
+            {e.competition.name}{e.round ? ` · ${e.round}` : ''}
+          </div>
+        )}
+        <Row team={e.home} showScore={showScore} highlight={!!e.home && highlightIds.includes(e.home.id)} />
+        <Row team={e.away} showScore={showScore} highlight={!!e.away && highlightIds.includes(e.away.id)} />
       </div>
     </div>
   )

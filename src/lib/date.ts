@@ -25,3 +25,6 @@ export const formatDay = (d: Date) => weekday.format(d)
 export function isSameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString()
 }
+
+const shortDate = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' })
+export const formatShortDate = (iso: string) => shortDate.format(new Date(iso))

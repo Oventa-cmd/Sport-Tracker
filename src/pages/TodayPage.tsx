@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import { MatchCard } from '../components/MatchCard'
-import { useEventsOn } from '../data/queries'
+import { useEventsOn, useTeamEvents } from '../data/queries'
+import { useFavorites } from '../data/favorites'
+import { Section } from '../components/EventSection'
 import { isConfigured } from '../data/supabase'
 import { addDays, formatDay, isSameDay } from '../lib/date'
 import type { EventWithTeams } from '../domain/types'
@@ -10,6 +12,14 @@ export function TodayPage() {
   const [day, setDay] = useState(() => new Date())
   const { data, isLoading, error, dataUpdatedAt } = useEventsOn(day)
   const days = useMemo(() => [-1, 0, 1, 2].map((n) => addDays(new Date(), n)), [])
+  const { ids: favIds } = useFavorites()
+  const isFav = (e: EventWithTeams) =>
+    (!!e.home && favIds.includes(e.home.id)) || (!!e.away && favIds.includes(e.away.id))
+  const favToday = (data ?? []).filter(isFav)
+
+  // Spielen die Favoriten an diesem Tag nicht: nächstes Spiel anzeigen
+  const favEvents = useTeamEvents(favToday.length === 0 ? favIds : [])
+  const nextFav = favEvents.data?.find((e) => e.status !== 'finished' && Date.parse(e.start_time) > Date.now())
 
   // Nach Wettbewerb gruppieren, Reihenfolge über sort_order
   const groups = useMemo(() => {
@@ -54,13 +64,21 @@ export function TodayPage() {
       {error && <p className="p-4 text-[var(--color-live)]">Konnte Spiele nicht laden. Zeige letzten Stand, falls vorhanden.</p>}
       {data && data.length === 0 && <p className="p-4 text-[var(--color-muted)]">Keine Spiele an diesem Tag.</p>}
 
+      {favToday.length > 0 && (
+        <Section title="Favoriten">
+          {favToday.map((e) => <MatchCard key={e.id} e={e} showCompetition highlightIds={favIds} />)}
+        </Section>
+      )}
+      {favToday.length === 0 && nextFav && (
+        <Section title="Nächstes Spiel deiner Favoriten">
+          <MatchCard e={nextFav} showDate showCompetition highlightIds={favIds} />
+        </Section>
+      )}
+
       {groups.map((g) => (
-        <section key={g.name} className="mx-4 mt-4 overflow-hidden rounded-xl bg-[var(--color-surface)]">
-          <h2 className="px-4 pt-3 pb-1 text-xs font-semibold tracking-wide text-[var(--color-muted)] uppercase">{g.name}</h2>
-          <div className="divide-y divide-black/5 dark:divide-white/5">
-            {g.events.map((e) => <MatchCard key={e.id} e={e} />)}
-          </div>
-        </section>
+        <Section key={g.name} title={g.name}>
+          {g.events.map((e) => <MatchCard key={e.id} e={e} highlightIds={favIds} />)}
+        </Section>
       ))}
 
       {dataUpdatedAt > 0 && (

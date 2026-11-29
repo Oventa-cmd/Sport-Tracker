@@ -4,6 +4,7 @@ import { useRaceResults } from '../data/queries'
 import { teamPath } from '../lib/paths'
 import { Hint } from './EventSection'
 import { sessionLabel, sportIcon } from './MatchCard'
+import { TrackMap, useTrackLength } from './TrackMap'
 
 const dateTime = new Intl.DateTimeFormat('de-DE', {
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -44,6 +45,7 @@ function ResultRow({ r, leader, highlight }: { r: RaceResult; leader: boolean; h
 // Rennseite: Kopf mit Grand Prix, darunter das Ergebnis
 export function RaceHeader({ e }: { e: EventWithTeams }) {
   const [gp, lauf] = (e.round ?? '').split(' · ')
+  const length = useTrackLength(e.venue)
   return (
     <section className="mx-4 mt-2 rounded-xl bg-[var(--color-surface)] p-4 text-center">
       <p className="text-3xl" aria-hidden="true">{sportIcon[e.sport_id ?? ''] ?? '🏁'}</p>
@@ -54,7 +56,8 @@ export function RaceHeader({ e }: { e: EventWithTeams }) {
           : e.time_confirmed === false ? `Zeitplan folgt (${new Date(e.start_time).toLocaleDateString('de-DE')})`
           : dateTime.format(new Date(e.start_time)) + ' Uhr'}
       </p>
-      {e.venue && <p className="mt-1 text-xs text-[var(--color-muted)]">{e.venue}</p>}
+      <TrackMap venue={e.venue} className="mx-auto mt-3 h-44 w-44" strokeWidth={3.5} />
+      {e.venue && <p className="mt-2 text-xs text-[var(--color-muted)]">{e.venue}{length ? ` · ${length}` : ''}</p>}
     </section>
   )
 }

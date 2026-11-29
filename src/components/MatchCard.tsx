@@ -5,6 +5,7 @@ import { eventPath } from '../lib/paths'
 import { liveMinuteLabel } from '../lib/liveMinute'
 import { TeamLogo } from './TeamLogo'
 import { useFollowedEvents } from '../data/followed'
+import { TrackMap } from './TrackMap'
 
 function Status({ e, showDate }: { e: EventWithTeams; showDate: boolean }) {
   if (e.status === 'live') {
@@ -93,6 +94,7 @@ export function MatchCard({ e, showDate = false, showCompetition = false, highli
         <Row team={e.away} showScore={showScore} highlight={!!e.away && highlightIds.includes(e.away.id)} />
         </>}
       </div>
+      {e.session && <TrackMap venue={e.venue} className="h-11 w-11" strokeWidth={2} />}
     </Link>
   )
 }

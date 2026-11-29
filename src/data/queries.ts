@@ -261,3 +261,18 @@ export function useCompetitionEvents(competitionId: string, enabled: boolean) {
 }
 
 export { isConfigured }
+
+// Streckenlayouts (SVG-Pfad je Rennort), selten geändert
+export interface Track { venue: string; path: string; length_m: number | null }
+export function useTracks() {
+  return useQuery({
+    queryKey: ['tracks'],
+    enabled: !!supabase,
+    queryFn: async (): Promise<Map<string, Track>> => {
+      const { data, error } = await supabase!.from('track').select('venue,path,length_m')
+      if (error) throw error
+      return new Map((data as Track[]).map((t) => [t.venue, t]))
+    },
+    staleTime: 24 * 60 * 60_000,
+  })
+}

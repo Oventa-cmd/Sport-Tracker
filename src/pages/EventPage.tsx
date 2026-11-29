@@ -99,16 +99,17 @@ export function EventPage() {
             {e.venue && <p className="mt-3 text-center text-xs text-[var(--color-muted)]">{e.venue}</p>}
           </section>
 
-          {calendarAvailable && e.status === 'scheduled' && (
+          {calendarAvailable && e.status === 'scheduled' && e.time_confirmed !== false && (
             <div className="mx-4 mt-3">
               <CalendarButton href={eventIcsUrl(e.id)}>Zum Kalender hinzufügen</CalendarButton>
-              {e.time_confirmed === false && (
-                <p className="mt-2 text-xs text-[var(--color-muted)]">
-                  Wird als ganztägiger Termin über das Spieltag-Wochenende eingetragen.
-                  Für automatische Aktualisierung den Spielplan des Vereins abonnieren.
-                </p>
-              )}
+
             </div>
+          )}
+
+          {e.status === 'scheduled' && e.time_confirmed === false && (
+            <p className="mx-4 mt-3 text-xs text-[var(--color-muted)]">
+              Noch nicht angesetzt. Zum Kalender hinzufügen geht, sobald die Anstoßzeit feststeht.
+            </p>
           )}
 
           <h2 className="mx-4 mt-5 mb-1 text-xs font-semibold tracking-wide text-[var(--color-muted)] uppercase">Ticker</h2>

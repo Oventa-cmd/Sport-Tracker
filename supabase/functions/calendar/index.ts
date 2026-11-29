@@ -27,31 +27,20 @@ function toIcs(r: Row): IcsEvent {
   const finished = r.status === 'finished' && r.home?.score != null && r.away?.score != null
   const summary = finished ? `${home} ${r.home!.score}:${r.away!.score} ${away}` : `${home} – ${away}`
   const status = r.status === 'postponed' ? ' (verlegt)' : r.status === 'cancelled' ? ' (abgesagt)' : ''
-  const open = r.status === 'scheduled' && r.time_confirmed === false
   return {
     uid: `${r.id.replace(/[^a-zA-Z0-9]/g, '-')}@sport-tracker`,
     start: r.start_time,
     durationMinutes: 115,
-    summary: '⚽ ' + summary + status + (open ? ' (Anstoß offen)' : ''),
-    description: [r.competition.name, r.round].filter(Boolean).join(' · ') +
-      (open ? '\nGenauer Termin noch nicht angesetzt. Wird automatisch aktualisiert.' : ''),
-    ...(open ? matchdaySpan(r.start_time) : {}),
+    summary: '⚽ ' + summary + status,
+    description: [r.competition.name, r.round].filter(Boolean).join(' · '),
     location: r.venue,
     updated: r.updated_at,
   }
 }
 
-// Platzhalter-Datum -> ganztägiger Zeitraum des Spieltags:
-// Samstag = Fr bis So, Dienstag/Mittwoch = Di bis Mi (englische Woche)
-function matchdaySpan(iso: string): { start: string; allDayUntil: string } {
-  const d = new Date(iso)
-  const wd = d.getUTCDay() // 0 So … 6 Sa
-  const addDays = (n: number) => new Date(d.getTime() + n * 864e5).toISOString()
-  if (wd === 6) return { start: addDays(-1), allDayUntil: addDays(2) }
-  if (wd === 2) return { start: d.toISOString(), allDayUntil: addDays(2) }
-  if (wd === 3) return { start: addDays(-1), allDayUntil: addDays(1) }
-  return { start: d.toISOString(), allDayUntil: addDays(1) }
-}
+// Nur angesetzte Spiele in den Kalender. Platzhalter-Termine (Spieltag noch nicht
+// terminiert) bleiben draußen und erscheinen im Abo, sobald sie angesetzt sind.
+const isScheduled = (r: Row) => !(r.status === 'scheduled' && r.time_confirmed === false)
 
 function fail(status: number, message: string) {
   return new Response(message, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
@@ -71,6 +60,7 @@ Deno.serve(async (req) => {
     if (error) return fail(500, error.message)
     rows = data as Row[]
     if (rows.length === 0) return fail(404, 'Spiel nicht gefunden')
+    if (!isScheduled(rows[0])) return fail(409, 'Dieses Spiel ist noch nicht angesetzt.')
   } else if (teamIds.length > 0) {
     // Ab 30 Tage zurück, damit kürzliche Ergebnisse im Kalender bleiben
     const since = new Date(Date.now() - 30 * 864e5).toISOString()
@@ -78,7 +68,7 @@ Deno.serve(async (req) => {
       .in('team_id', teamIds).gte('start_time', since).order('start_time')
     if (error) return fail(500, error.message)
     const seen = new Set<string>()
-    rows = (data as Row[]).filter((r) => !seen.has(r.id) && seen.add(r.id))
+    rows = (data as Row[]).filter((r) => isScheduled(r) && !seen.has(r.id) && seen.add(r.id))
     if (teamIds.length === 1) {
       const { data: t } = await db.from('team').select('name').eq('id', teamIds[0]).maybeSingle()
       name = t?.name ?? name

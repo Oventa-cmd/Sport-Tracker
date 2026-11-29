@@ -8,8 +8,6 @@ export interface IcsEvent {
   description?: string
   location?: string | null
   updated?: string
-  // Ganztägig von start (Datum) bis endDate (exklusiv), wenn die Uhrzeit noch offen ist
-  allDayUntil?: string
 }
 
 // Sonderzeichen nach RFC 5545 maskieren
@@ -17,10 +15,6 @@ const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace
 
 // 20261129T163000Z
 const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-
-// 20261129 (Datum in deutscher Zeit)
-const day = (iso: string) =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date(iso)).replace(/-/g, '')
 
 // Zeilen länger als 75 Bytes umbrechen (Fortsetzung beginnt mit Leerzeichen)
 function fold(line: string): string {
@@ -63,9 +57,8 @@ export function buildCalendar(name: string, events: IcsEvent[]): string {
       `UID:${e.uid}`,
       `DTSTAMP:${now}`,
       `LAST-MODIFIED:${stamp(e.updated ?? new Date().toISOString())}`,
-      ...(e.allDayUntil
-        ? [`DTSTART;VALUE=DATE:${day(e.start)}`, `DTEND;VALUE=DATE:${day(e.allDayUntil)}`, 'TRANSP:TRANSPARENT']
-        : [`DTSTART:${stamp(e.start)}`, `DURATION:PT${e.durationMinutes}M`]),
+      `DTSTART:${stamp(e.start)}`,
+      `DURATION:PT${e.durationMinutes}M`,
       `SUMMARY:${esc(e.summary)}`,
     )
     if (e.description) lines.push(`DESCRIPTION:${esc(e.description)}`)

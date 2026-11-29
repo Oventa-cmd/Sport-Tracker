@@ -43,7 +43,7 @@ export function FavoritesPage() {
               <div className="mt-4">
                 <CalendarButton href={subscribeUrl(ids)}>Alle Favoriten im Kalender abonnieren</CalendarButton>
                 <p className="mt-2 text-xs text-[var(--color-muted)]">
-                  Der Kalender aktualisiert Termine und Ergebnisse selbstständig. Änderst du deine Favoriten,
+                  Nur angesetzte Spiele. Neu angesetzte Spiele, Verlegungen und Ergebnisse kommen automatisch dazu. Änderst du deine Favoriten,
                   lösche das alte Abo in der Kalender-App und abonniere neu.
                 </p>
               </div>

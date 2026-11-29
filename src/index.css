@@ -21,8 +21,14 @@
   }
 }
 
-html, body, #root {
+html, body {
   height: 100%;
+}
+
+/* iOS-Standalone mit "black-translucent": Der Viewport ist um die Statusleiste
+   zu kurz, unten bliebe ein Streifen frei. Darum Höhe um safe-area-top ergänzen. */
+#root {
+  height: calc(100% + env(safe-area-inset-top));
 }
 
 body {

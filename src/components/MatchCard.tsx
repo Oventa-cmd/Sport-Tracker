@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom'
 import type { EventWithTeams } from '../domain/types'
 import { formatShortDate, formatTime } from '../lib/date'
 import { teamPath } from '../lib/paths'
+import { liveMinuteLabel } from '../lib/liveMinute'
 import { TeamLogo } from './TeamLogo'
 
 function Status({ e, showDate }: { e: EventWithTeams; showDate: boolean }) {
   if (e.status === 'live') {
-    return <span className="font-semibold text-[var(--color-live)]">{e.minute ?? ''}'</span>
+    return <span className="font-semibold text-[var(--color-live)]">{liveMinuteLabel(e.start_time)}</span>
   }
   const date = showDate && <span className="block text-xs">{formatShortDate(e.start_time)}</span>
   if (e.status === 'finished') return <span className="text-[var(--color-muted)]">{date}{showDate ? '' : 'Ende'}</span>

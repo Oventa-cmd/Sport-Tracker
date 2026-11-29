@@ -21,7 +21,7 @@ export const demoEvents: EventWithTeams[] = [
     home: team('t1', 'FC Bayern München', 'FCB', 3), away: team('t2', 'Borussia Dortmund', 'BVB', 1),
   },
   {
-    id: 'd2', season_id: 's1', round: '13. Spieltag', start_time: at(18, 30), status: 'live',
+    id: 'd2', season_id: 's1', round: '13. Spieltag', start_time: new Date(Date.now() - 80 * 60_000).toISOString(), status: 'live',
     minute: 67, venue: null, updated_at: at(19, 40), competition: bl1,
     home: team('t3', 'VfB Stuttgart', 'VFB', 1), away: team('t4', 'Bayer 04 Leverkusen', 'B04', 1),
   },

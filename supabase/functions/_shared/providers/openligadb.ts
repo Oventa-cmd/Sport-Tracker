@@ -57,9 +57,10 @@ function liveState(m: OMatch, now: number): { status: 'scheduled' | 'live' | 'fi
   const elapsed = Math.floor((now - kickoff) / 60_000)
   if (elapsed < 0) return { status: 'scheduled', minute: null }
   if (elapsed > 180) return { status: 'finished', minute: null }
-  // ca. 15 Minuten Halbzeitpause herausrechnen
-  const minute = elapsed <= 45 ? elapsed : elapsed <= 60 ? 45 : elapsed - 15
-  return { status: 'live', minute: Math.max(1, Math.min(minute, 120)) }
+  // Schätzung: 1. Halbzeit ca. 47 min inkl. Nachspielzeit, 15 min Pause,
+  // 2. Halbzeit ab ca. 62 min nach Anstoß. Obergrenze 90 (Anzeige "90+").
+  const minute = elapsed <= 45 ? elapsed : elapsed < 62 ? 45 : 45 + (elapsed - 62) + 1
+  return { status: 'live', minute: Math.max(1, Math.min(minute, 90)) }
 }
 
 export async function fetchOpenLigaDB(now = new Date()): Promise<SyncBatch> {

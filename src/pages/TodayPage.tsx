@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import { MatchCard } from '../components/MatchCard'
 import { useEventsOn, useTeamEvents } from '../data/queries'
@@ -7,11 +7,15 @@ import { Section } from '../components/EventSection'
 import { isConfigured } from '../data/supabase'
 import { addDays, formatDay, isSameDay } from '../lib/date'
 import type { EventWithTeams } from '../domain/types'
+import { useTabParam } from '../app/nav'
+
+const OFFSETS = ['-1', '0', '1', '2'] as const
 
 export function TodayPage() {
-  const [day, setDay] = useState(() => new Date())
+  // Gewählter Tag steht in der URL (?tag=1), so bleibt er nach dem Zurückkommen erhalten
+  const { tab: offset, setTab: setOffset, anim } = useTabParam(OFFSETS, '0', { param: 'tag', swipe: false })
+  const day = useMemo(() => addDays(new Date(), Number(offset)), [offset])
   const { data, isLoading, error, dataUpdatedAt } = useEventsOn(day)
-  const days = useMemo(() => [-1, 0, 1, 2].map((n) => addDays(new Date(), n)), [])
   const { ids: favIds } = useFavorites()
   const isFav = (e: EventWithTeams) =>
     (!!e.home && favIds.includes(e.home.id)) || (!!e.away && favIds.includes(e.away.id))
@@ -36,14 +40,15 @@ export function TodayPage() {
     <>
       <PageHeader title="Meine Spiele">
         <div className="mt-2 flex gap-2 overflow-x-auto">
-          {days.map((d) => {
-            const active = isSameDay(d, day)
+          {OFFSETS.map((o) => {
+            const d = addDays(new Date(), Number(o))
+            const active = o === offset
             const label = isSameDay(d, new Date()) ? 'Heute' : formatDay(d)
             return (
               <button
-                key={d.toISOString()}
-                onClick={() => setDay(d)}
-                className={`min-h-[44px] shrink-0 rounded-full px-4 text-sm font-medium ${
+                key={o}
+                onClick={() => setOffset(o)}
+                className={`min-h-[44px] shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${
                   active ? 'bg-[var(--color-accent)] text-white' : 'bg-[var(--color-surface)]'
                 }`}
               >
@@ -60,6 +65,7 @@ export function TodayPage() {
         </p>
       )}
 
+      <div key={offset} className={anim}>
       {isLoading && <p className="p-4 text-[var(--color-muted)]">Lade Spiele …</p>}
       {error && <p className="p-4 text-[var(--color-live)]">Konnte Spiele nicht laden. Zeige letzten Stand, falls vorhanden.</p>}
       {data && data.length === 0 && <p className="p-4 text-[var(--color-muted)]">Keine Spiele an diesem Tag.</p>}
@@ -86,6 +92,7 @@ export function TodayPage() {
           Stand {new Date(dataUpdatedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
         </p>
       )}
+      </div>
     </>
   )
 }

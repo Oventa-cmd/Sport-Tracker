@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { Hint } from '../components/EventSection'
@@ -8,6 +7,7 @@ import { ScorerList } from '../components/ScorerList'
 import { TeamList } from '../components/TeamList'
 import { useCompetitions, useCompetitionTeams, useStandings, useTopScorers } from '../data/queries'
 import { useFavorites } from '../data/favorites'
+import { useTabParam } from '../app/nav'
 
 type Tab = 'table' | 'scorers' | 'teams'
 
@@ -15,26 +15,25 @@ export function CompetitionPage() {
   const id = decodeURIComponent(useParams().id ?? '')
   const competition = useCompetitions().data?.find((c) => c.id === id)
   const isCup = competition?.type === 'cup'
-  const [chosen, setTab] = useState<Tab | null>(null)
-  const tab: Tab = chosen ?? (isCup ? 'scorers' : 'table')
   const { ids: favIds } = useFavorites()
 
   const standings = useStandings(id)
   const scorers = useTopScorers(id)
   const teams = useCompetitionTeams(id)
 
-  const options = [
+  const options: { value: Tab; label: string }[] = [
     ...(isCup ? [] : [{ value: 'table' as const, label: 'Tabelle' }]),
     { value: 'scorers' as const, label: 'Torjäger' },
     { value: 'teams' as const, label: 'Vereine' },
   ]
+  const { tab, setTab, anim } = useTabParam(options.map((o) => o.value), options[0].value)
 
   return (
     <>
       <PageHeader title={competition?.name ?? 'Wettbewerb'} back>
         <Segmented value={tab} options={options} onChange={setTab} />
       </PageHeader>
-      <div className="mx-4 mt-2 pb-4">
+      <div key={tab} className={`mx-4 mt-2 pb-4 ${anim}`}>
         {tab === 'table' && (
           standings.isLoading ? <Hint>Lade Tabelle …</Hint>
           : standings.error ? <Hint>Konnte Tabelle nicht laden.</Hint>

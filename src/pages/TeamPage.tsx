@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { FavoriteStar } from '../components/FavoriteStar'
@@ -11,14 +11,16 @@ import { competitionPath } from '../lib/paths'
 import { calendarAvailable, subscribeUrl } from '../lib/calendar'
 import { CalendarButton } from '../components/CalendarButton'
 import { useCompetitions } from '../data/queries'
+import { useTabParam } from '../app/nav'
+import { Segmented } from '../components/Segmented'
 
-type Tab = 'upcoming' | 'results'
+const TABS = ['upcoming', 'results'] as const
 
 export function TeamPage() {
   const id = decodeURIComponent(useParams().id ?? '')
   const team = useTeam(id).data
   const { data, isLoading, error } = useTeamEvents([id])
-  const [tab, setTab] = useState<Tab>('upcoming')
+  const { tab, setTab, anim } = useTabParam(TABS, 'upcoming')
   const standings = useTeamStandings(id).data ?? []
   const competitions = useCompetitions().data ?? []
 
@@ -46,17 +48,10 @@ export function TeamPage() {
           </>
         )}
       >
-        <div className="grid grid-cols-2 rounded-lg bg-[var(--color-surface)] p-1 text-sm font-medium">
-          {(['upcoming', 'results'] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`min-h-[36px] rounded-md ${tab === t ? 'bg-[var(--color-bg)] shadow-sm' : 'text-[var(--color-muted)]'}`}
-            >
-              {t === 'upcoming' ? `Spielplan (${upcoming.length})` : `Ergebnisse (${results.length})`}
-            </button>
-          ))}
-        </div>
+        <Segmented value={tab} onChange={setTab} options={[
+          { value: 'upcoming', label: `Spielplan (${upcoming.length})` },
+          { value: 'results', label: `Ergebnisse (${results.length})` },
+        ]} />
       </PageHeader>
 
       {standings.map((s) => {
@@ -87,6 +82,7 @@ export function TeamPage() {
         </div>
       )}
 
+      <div key={tab} className={anim}>
       {isLoading && <Hint>Lade Spiele …</Hint>}
       {error && <Hint>Konnte Spiele nicht laden.</Hint>}
       {data && list.length === 0 && (
@@ -97,6 +93,7 @@ export function TeamPage() {
           {list.map((e) => <MatchCard key={e.id} e={e} showDate showCompetition highlightIds={[id]} />)}
         </Section>
       )}
+      </div>
       <div className="h-4" />
     </>
   )

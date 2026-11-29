@@ -12,6 +12,7 @@ import { FollowBell } from '../components/FollowBell'
 import { useFavorites } from '../data/favorites'
 import { RaceHeader, RaceResults } from '../components/RaceDetail'
 import { F1Weekend } from '../components/F1Weekend'
+import { HeadToHead } from '../components/HeadToHead'
 import type { EventIncident, EventWithTeams } from '../domain/types'
 
 const dateTime = new Intl.DateTimeFormat('de-DE', {
@@ -151,6 +152,7 @@ export function EventPage() {
           ) : (
             <Hint>{e.status === 'scheduled' ? 'Das Spiel hat noch nicht begonnen.' : 'Noch keine Tore.'}</Hint>
           )}
+          {!e.session && e.home && e.away && <HeadToHead home={e.home} away={e.away} currentId={e.id} />}
           {e.session && e.id.startsWith('f1:') && e.status !== 'scheduled' && <F1Weekend eventId={e.id} highlightIds={favIds} />}
           <p className="p-4 text-center text-xs text-[var(--color-muted)]">
             {e.status === 'live' && !e.session && 'Aktualisiert alle 30 Sekunden. Minute geschätzt. '}

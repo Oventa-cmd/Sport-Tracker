@@ -13,6 +13,7 @@ import { useFavorites } from '../data/favorites'
 import { RaceHeader, RaceResults } from '../components/RaceDetail'
 import { F1Weekend } from '../components/F1Weekend'
 import { HeadToHead } from '../components/HeadToHead'
+import { TipBox } from '../components/TipBox'
 import type { EventIncident, EventWithTeams } from '../domain/types'
 
 const dateTime = new Intl.DateTimeFormat('de-DE', {
@@ -129,6 +130,8 @@ export function EventPage() {
 
             </div>
           )}
+
+          {!e.session && <TipBox e={e} />}
 
           {canFollow && viaFavorite && (
             <p className="mx-4 mt-3 text-xs text-[var(--color-muted)]">

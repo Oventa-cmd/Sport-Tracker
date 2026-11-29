@@ -9,6 +9,7 @@ import { SettingsPage } from '../pages/SettingsPage'
 import { CompetitionPage } from '../pages/CompetitionPage'
 import { TeamPage } from '../pages/TeamPage'
 import { EventPage } from '../pages/EventPage'
+import { TipsPage } from '../pages/TipsPage'
 import { useFavorites } from '../data/favorites'
 import { useFollowedEvents } from '../data/followed'
 import { syncFavorites } from '../lib/push'
@@ -133,6 +134,7 @@ export function App() {
             <Route path="/team/:id" element={<TeamPage />} />
             <Route path="/spiel/:id" element={<EventPage />} />
             <Route path="/favoriten" element={<FavoritesPage />} />
+            <Route path="/tipps" element={<TipsPage />} />
             <Route path="/einstellungen" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

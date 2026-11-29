@@ -7,6 +7,8 @@ import { useTeamSearch } from '../data/queries'
 import { calendarAvailable, subscribeUrl } from '../lib/calendar'
 import { CalendarButton } from '../components/CalendarButton'
 import { sportOfId, useSport } from '../app/sport'
+import { Link } from 'react-router-dom'
+import { useTips } from '../data/tips'
 
 export function FavoritesPage() {
   // Nur Favoriten und Suchtreffer der aktiven Sportart
@@ -18,6 +20,7 @@ export function FavoritesPage() {
   const raw = useTeamSearch(term)
   const search = { isLoading: raw.isLoading, data: raw.data?.filter(mine) }
   const racing = sport.id !== 'football'
+  const tipCount = useTips().tips.length
   const searching = term.trim().length >= 2
 
   return (
@@ -33,6 +36,13 @@ export function FavoritesPage() {
           className="min-h-[44px] w-full rounded-lg bg-[var(--color-surface)] px-3 text-base outline-none"
         />
       </PageHeader>
+
+      {!racing && !searching && (
+        <Link to="/tipps" className="mx-4 mt-2 flex min-h-[52px] items-center rounded-xl bg-[var(--color-surface)] px-4 active:opacity-70">
+          <span className="flex-1 font-medium">🎯 Tipp-Spiel</span>
+          <span className="text-sm text-[var(--color-muted)]">{tipCount ? `${tipCount} Tipps` : 'Jetzt tippen'} ›</span>
+        </Link>
+      )}
 
       <div className="mx-4 mt-2">
         {searching ? (

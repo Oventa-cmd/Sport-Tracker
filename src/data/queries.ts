@@ -276,3 +276,17 @@ export function useTracks() {
     staleTime: 24 * 60 * 60_000,
   })
 }
+
+// Mehrere Spiele per ID (z. B. für die Tipp-Übersicht)
+export function useEventsByIds(ids: string[]) {
+  return useQuery({
+    queryKey: ['events-by-id', [...ids].sort()],
+    enabled: ids.length > 0 && !!supabase,
+    queryFn: async (): Promise<EventWithTeams[]> => {
+      const { data, error } = await supabase!.from('event_view').select('*').in('id', ids).order('start_time', { ascending: false })
+      if (error) throw error
+      return data as EventWithTeams[]
+    },
+    refetchInterval: (q) => liveInterval(q.state.data),
+  })
+}

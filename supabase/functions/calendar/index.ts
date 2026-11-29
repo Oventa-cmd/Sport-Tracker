@@ -19,9 +19,30 @@ interface Row {
   competition: { name: string }
   home: { name: string; score: number | null } | null
   away: { name: string; score: number | null } | null
+  session?: 'race' | 'sprint' | null
+  sport_id?: string
+  podium?: { name: string; position: number }[] | null
+}
+
+const icon: Record<string, string> = { formula1: '🏎️', motogp: '🏍️', darts: '🎯' }
+
+// Rennen: "🏎️ Formel 1 · GP Abu Dhabi" (nach dem Rennen mit Sieger)
+function raceIcs(r: Row): IcsEvent {
+  const gp = r.round?.split(' · ')[0] ?? ''
+  const winner = r.podium?.[0]?.name
+  return {
+    uid: `${r.id.replace(/[^a-zA-Z0-9]/g, '-')}@sport-tracker`,
+    start: r.start_time,
+    durationMinutes: r.session === 'sprint' ? 45 : 120,
+    summary: `${icon[r.sport_id ?? ''] ?? '🏁'} ${r.competition.name} · ${gp}${r.session === 'sprint' ? ' (Sprint)' : ''}${winner ? ` – Sieger: ${winner}` : ''}`,
+    description: [r.competition.name, r.round].filter(Boolean).join(' · '),
+    location: r.venue,
+    updated: r.updated_at,
+  }
 }
 
 function toIcs(r: Row): IcsEvent {
+  if (r.session) return raceIcs(r)
   const home = r.home?.name ?? 'offen'
   const away = r.away?.name ?? 'offen'
   const finished = r.status === 'finished' && r.home?.score != null && r.away?.score != null
@@ -60,6 +81,7 @@ Deno.serve(async (req) => {
     if (error) return fail(500, error.message)
     rows = data as Row[]
     if (rows.length === 0) return fail(404, 'Spiel nicht gefunden')
+    name = rows[0].session ? rows[0].competition.name : name
     if (!isScheduled(rows[0])) return fail(409, 'Dieses Spiel ist noch nicht angesetzt.')
   } else if (teamIds.length > 0) {
     // Ab 30 Tage zurück, damit kürzliche Ergebnisse im Kalender bleiben

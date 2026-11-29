@@ -24,3 +24,21 @@ select cron.schedule(
   );
   $$
 );
+
+-- Motorsport (F1, MotoGP) alle 10 Minuten
+select cron.schedule(
+  'sync-sports',
+  '*/10 * * * *',
+  $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url')
+           || '/functions/v1/sync-sports',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'anon_key')
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 150000
+  );
+  $$
+);

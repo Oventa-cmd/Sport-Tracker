@@ -9,6 +9,8 @@ interface Ev {
   competition: { name: string }
   home: { id: string; name: string; short_name: string | null; score: number | null } | null
   away: { id: string; name: string; short_name: string | null; score: number | null } | null
+  session: 'race' | 'sprint' | null
+  podium: { id: string; name: string; position: number }[] | null
 }
 interface Inc { id: string; event_id: string; minute: number | null; type: string; player: string | null; details: { score?: string } | null }
 interface Sub { endpoint: string; p256dh: string; auth: string; team_ids: string[]; event_ids: string[] | null; notify_kickoff: boolean; notify_goals: boolean; notify_final: boolean }
@@ -21,7 +23,7 @@ const typeLabel: Record<string, string> = { penalty: ' (Elfmeter)', own_goal: ' 
 export async function notifyNewEvents(db: SupabaseClient): Promise<{ sent: number; candidates: number; seeded: boolean }> {
   // Nur Spiele der letzten 4 Stunden betrachten
   const since = new Date(Date.now() - 4 * 3600e3).toISOString()
-  const { data: events, error } = await db.from('event_view').select('id,status,start_time,round,competition,home,away')
+  const { data: events, error } = await db.from('event_view').select('id,status,start_time,round,competition,home,away,session,podium')
     .gte('start_time', since).lte('start_time', new Date().toISOString()).in('status', ['live', 'finished'])
   if (error) throw error
   if (!events?.length) return { sent: 0, candidates: 0, seeded: false }
@@ -31,6 +33,19 @@ export async function notifyNewEvents(db: SupabaseClient): Promise<{ sent: numbe
 
   const notes: Note[] = []
   for (const ev of events as Ev[]) {
+    if (ev.session) {
+      // Rennen: Start und Sieger (sobald das Ergebnis da ist)
+      const name = `${ev.competition.name} · ${ev.round?.split(' · ')[0] ?? ''}${ev.session === 'sprint' ? ' (Sprint)' : ''}`
+      notes.push({ key: `${ev.id}|kickoff`, kind: 'kickoff', ev, title: `Start: ${name}`, body: 'Das Rennen läuft.' })
+      if (ev.status === 'finished' && ev.podium?.length) {
+        const [p1, ...rest] = ev.podium
+        notes.push({
+          key: `${ev.id}|final`, kind: 'final', ev, title: `Sieger: ${p1.name}`,
+          body: [name, ...rest.map((p) => `${p.position}. ${p.name}`)].join(' · '),
+        })
+      }
+      continue
+    }
     const h = ev.home?.name ?? '?', a = ev.away?.name ?? '?'
     const comp = [ev.competition.name, ev.round].filter(Boolean).join(' · ')
     notes.push({ key: `${ev.id}|kickoff`, kind: 'kickoff', ev, title: `Anpfiff: ${h} – ${a}`, body: comp })
@@ -61,7 +76,12 @@ export async function notifyNewEvents(db: SupabaseClient): Promise<{ sent: numbe
   const toSend = seeded ? [] : notes.filter((n) => fresh.has(n.key))
   if (toSend.length === 0) return { sent: 0, candidates: notes.length, seeded }
 
-  const teamIds = [...new Set(toSend.flatMap((n) => [n.ev.home?.id, n.ev.away?.id].filter(Boolean) as string[]))]
+  // Beteiligte je Ereignis (Fußball: Heim/Gast, Rennen: alle Fahrer mit Ergebnis)
+  const { data: parts } = await db.from('event_participant').select('event_id,team_id')
+    .in('event_id', [...new Set(toSend.map((n) => n.ev.id))])
+  const partIds = new Map<string, string[]>()
+  for (const p of parts ?? []) partIds.set(p.event_id, [...(partIds.get(p.event_id) ?? []), p.team_id])
+  const teamIds = [...new Set((parts ?? []).map((p) => p.team_id as string))]
   const eventIds = [...new Set(toSend.map((n) => n.ev.id))]
   const [byTeam, byEvent] = await Promise.all([
     db.from('push_subscription').select('*').overlaps('team_ids', teamIds),
@@ -76,7 +96,7 @@ export async function notifyNewEvents(db: SupabaseClient): Promise<{ sent: numbe
   let sent = 0
   const gone = new Set<string>()
   for (const n of toSend) {
-    const ids = [n.ev.home?.id, n.ev.away?.id]
+    const ids = partIds.get(n.ev.id) ?? []
     for (const s of subs as Sub[]) {
       const follows = s.team_ids.some((t) => ids.includes(t)) || (s.event_ids ?? []).includes(n.ev.id)
       if (gone.has(s.endpoint) || !follows) continue

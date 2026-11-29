@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom'
 import { competitionPath } from '../lib/paths'
 import { calendarAvailable, subscribeUrl } from '../lib/calendar'
 import { CalendarButton } from '../components/CalendarButton'
-import { useCompetitions } from '../data/queries'
+import { useCompetitionEvents, useCompetitions } from '../data/queries'
 import { useTabParam } from '../app/nav'
 import { Segmented } from '../components/Segmented'
 
@@ -23,16 +23,20 @@ export function TeamPage() {
   const { tab, setTab, anim } = useTabParam(TABS, 'upcoming')
   const standings = useTeamStandings(id).data ?? []
   const competitions = useCompetitions().data ?? []
+  // Fahrer/Teams im Motorsport: kommende Rennen kommen aus dem Serienkalender
+  const isRacer = team?.kind === 'driver' || team?.kind === 'constructor'
+  const seriesId = standings[0]?.competition_id ?? ''
+  const series = useCompetitionEvents(seriesId, isRacer && !!seriesId)
 
   const { upcoming, results } = useMemo(() => {
     const all = data ?? []
     return {
       // Kommend = noch nicht beendet (inkl. live), chronologisch
-      upcoming: all.filter((e) => e.status !== 'finished'),
+      upcoming: isRacer ? (series.data ?? []).filter((e) => e.status !== 'finished') : all.filter((e) => e.status !== 'finished'),
       // Ergebnisse = beendet, neueste zuerst
       results: all.filter((e) => e.status === 'finished').reverse(),
     }
-  }, [data])
+  }, [data, isRacer, series.data])
 
   const list = tab === 'upcoming' ? upcoming : results
 
@@ -49,22 +53,25 @@ export function TeamPage() {
         )}
       >
         <Segmented value={tab} onChange={setTab} options={[
-          { value: 'upcoming', label: `Spielplan (${upcoming.length})` },
+          { value: 'upcoming', label: `${isRacer ? 'Rennen' : 'Spielplan'} (${upcoming.length})` },
           { value: 'results', label: `Ergebnisse (${results.length})` },
         ]} />
       </PageHeader>
 
       {standings.map((s) => {
         const c = competitions.find((x) => x.id === s.competition_id)
-        const stats = [
+        const stats: (readonly [string, string | number])[] = isRacer ? [
+          ['WM-Platz', `${s.rank}.`], ['Punkte', s.details?.points ?? s.points], ['Siege', s.won],
+        ] : [
           ['Platz', `${s.rank}.`], ['Punkte', s.points], ['Spiele', s.played],
           ['S-U-N', `${s.won}-${s.drawn}-${s.lost}`], ['Tore', `${s.goals_for}:${s.goals_against}`],
-        ] as const
+        ]
         return (
           <Link key={s.season_id} to={competitionPath(s.competition_id)}
             className="mx-4 mt-2 block rounded-xl bg-[var(--color-surface)] px-4 py-3">
             <p className="text-xs font-semibold tracking-wide text-[var(--color-muted)] uppercase">{c?.name ?? 'Liga'} ›</p>
-            <dl className="mt-2 grid grid-cols-5 text-center">
+            {isRacer && s.details?.team && <p className="mt-1 text-sm">{[s.details.team, s.details.bike].filter(Boolean).join(' · ')}</p>}
+            <dl className={`mt-2 grid text-center ${isRacer ? 'grid-cols-3' : 'grid-cols-5'}`}>
               {stats.map(([k, v]) => (
                 <div key={k}>
                   <dd className="text-lg font-semibold tabular-nums">{v}</dd>
@@ -76,7 +83,7 @@ export function TeamPage() {
         )
       })}
 
-      {calendarAvailable && (
+      {calendarAvailable && !isRacer && (
         <div className="mx-4 mt-2">
           <CalendarButton href={subscribeUrl([id])}>Spielplan im Kalender abonnieren</CalendarButton>
         </div>
@@ -86,7 +93,7 @@ export function TeamPage() {
       {isLoading && <Hint>Lade Spiele …</Hint>}
       {error && <Hint>Konnte Spiele nicht laden.</Hint>}
       {data && list.length === 0 && (
-        <Hint>{tab === 'upcoming' ? 'Keine kommenden Spiele bekannt.' : 'Noch keine Ergebnisse.'}</Hint>
+        <Hint>{tab === 'upcoming' ? (isRacer ? 'Keine kommenden Rennen bekannt.' : 'Keine kommenden Spiele bekannt.') : 'Noch keine Ergebnisse.'}</Hint>
       )}
       {list.length > 0 && (
         <Section>

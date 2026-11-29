@@ -8,7 +8,7 @@ import { useFollowedEvents } from '../data/followed'
 
 function Status({ e, showDate }: { e: EventWithTeams; showDate: boolean }) {
   if (e.status === 'live') {
-    return <span className="font-semibold text-[var(--color-live)]">{liveMinuteLabel(e.start_time)}</span>
+    return <span className="font-semibold text-[var(--color-live)]">{e.session ? 'Live' : liveMinuteLabel(e.start_time)}</span>
   }
   const date = showDate && <span className="block text-xs">{formatShortDate(e.start_time)}</span>
   if (e.status === 'finished') return <span className="text-[var(--color-muted)]">{date}{showDate ? '' : 'Ende'}</span>
@@ -39,6 +39,35 @@ interface Props {
   highlightIds?: string[]
 }
 
+export const sessionLabel = (s?: string | null) => (s === 'sprint' ? 'Sprint' : s === 'race' ? 'Rennen' : '')
+export const sportIcon: Record<string, string> = { formula1: '🏎️', motogp: '🏍️', darts: '🎯' }
+
+// Rennen: Name des Grand Prix, Art (Rennen/Sprint) und nach dem Ziel die ersten drei
+function RaceBody({ e, showCompetition, highlightIds }: { e: EventWithTeams; showCompetition: boolean; highlightIds: string[] }) {
+  const [gp] = (e.round ?? '').split(' · ')
+  return (
+    <>
+      {showCompetition && <div className="truncate text-[11px] text-[var(--color-muted)]">{e.competition.name}</div>}
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true">{sportIcon[e.sport_id ?? ''] ?? '🏁'}</span>
+        <span className="flex-1 truncate font-medium">{gp || e.competition.name}</span>
+        <span className="shrink-0 rounded bg-black/5 px-1.5 py-0.5 text-[11px] text-[var(--color-muted)] dark:bg-white/10">{sessionLabel(e.session)}</span>
+      </div>
+      {e.podium?.length ? (
+        <div className="mt-0.5 truncate text-sm text-[var(--color-muted)]">
+          {e.podium.map((p) => (
+            <span key={p.id} className={highlightIds.includes(p.id) ? 'font-semibold text-[var(--color-text)]' : ''}>
+              {p.position}. {p.short_name && p.short_name.length <= 4 && !p.short_name.startsWith('#') ? p.short_name : p.name.split(' ').at(-1)}{'  '}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-0.5 truncate text-sm text-[var(--color-muted)]">{e.venue}</div>
+      )}
+    </>
+  )
+}
+
 // Ein Spiel in der Liste. Tippen öffnet den Live-Ticker.
 export function MatchCard({ e, showDate = false, showCompetition = false, highlightIds = [] }: Props) {
   const showScore = e.status === 'live' || e.status === 'finished'
@@ -54,6 +83,7 @@ export function MatchCard({ e, showDate = false, showCompetition = false, highli
         )}
       </div>
       <div className="min-w-0 flex-1">
+        {e.session ? <RaceBody e={e} showCompetition={showCompetition} highlightIds={highlightIds} /> : <>
         {showCompetition && (
           <div className="truncate text-[11px] text-[var(--color-muted)]">
             {e.competition.name}{e.round ? ` · ${e.round}` : ''}
@@ -61,6 +91,7 @@ export function MatchCard({ e, showDate = false, showCompetition = false, highli
         )}
         <Row team={e.home} showScore={showScore} highlight={!!e.home && highlightIds.includes(e.home.id)} />
         <Row team={e.away} showScore={showScore} highlight={!!e.away && highlightIds.includes(e.away.id)} />
+        </>}
       </div>
     </Link>
   )

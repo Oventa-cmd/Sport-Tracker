@@ -58,7 +58,7 @@ export function SettingsPage() {
         <PushSettings standalone={standalone} />
 
         <section className="rounded-xl bg-[var(--color-surface)] p-4 text-xs text-[var(--color-muted)]">
-          <p>Datenquellen: OpenLigaDB (Lizenz ODbL, openligadb.de).</p>
+          <p>Datenquellen: OpenLigaDB (Lizenz ODbL, openligadb.de), Formel 1: Jolpica F1 API, MotoGP: motogp.com.</p>
           <p className="mt-1">Vereinslogos gehören den jeweiligen Vereinen.</p>
         </section>
       </div>

@@ -10,6 +10,7 @@ import { calendarAvailable, eventIcsUrl } from '../lib/calendar'
 import { CalendarButton } from '../components/CalendarButton'
 import { FollowBell } from '../components/FollowBell'
 import { useFavorites } from '../data/favorites'
+import { RaceHeader, RaceResults } from '../components/RaceDetail'
 import type { EventIncident, EventWithTeams } from '../domain/types'
 
 const dateTime = new Intl.DateTimeFormat('de-DE', {
@@ -96,6 +97,7 @@ export function EventPage() {
       {data && !e && <Hint>Spiel nicht gefunden.</Hint>}
       {e && (
         <>
+          {e.session ? <RaceHeader e={e} /> : (
           <section className="mx-4 mt-2 rounded-xl bg-[var(--color-surface)] p-4">
             <p className="text-center text-xs text-[var(--color-muted)]">
               {e.round ? `${e.round} · ` : ''}
@@ -117,6 +119,7 @@ export function EventPage() {
             </div>
             {e.venue && <p className="mt-3 text-center text-xs text-[var(--color-muted)]">{e.venue}</p>}
           </section>
+          )}
 
           {calendarAvailable && e.status === 'scheduled' && e.time_confirmed !== false && (
             <div className="mx-4 mt-3">
@@ -133,12 +136,12 @@ export function EventPage() {
 
           {e.status === 'scheduled' && e.time_confirmed === false && (
             <p className="mx-4 mt-3 text-xs text-[var(--color-muted)]">
-              Noch nicht angesetzt. Zum Kalender hinzufügen geht, sobald die Anstoßzeit feststeht.
+              {e.session ? 'Zeitplan noch nicht veröffentlicht.' : 'Noch nicht angesetzt.'} Zum Kalender hinzufügen geht, sobald die Startzeit feststeht.
             </p>
           )}
 
-          <h2 className="mx-4 mt-5 mb-1 text-xs font-semibold tracking-wide text-[var(--color-muted)] uppercase">Ticker</h2>
-          {incidents.length > 0 ? (
+          <h2 className="mx-4 mt-5 mb-1 text-xs font-semibold tracking-wide text-[var(--color-muted)] uppercase">{e.session ? 'Ergebnis' : 'Ticker'}</h2>
+          {e.session ? <RaceResults e={e} highlightIds={favIds} /> : incidents.length > 0 ? (
             <ul className="mx-4 divide-y divide-black/5 overflow-hidden rounded-xl bg-[var(--color-surface)] dark:divide-white/5">
               {incidents.map((i) => <IncidentRow key={i.id} i={i} homeId={e.home?.id} />)}
             </ul>
@@ -146,7 +149,7 @@ export function EventPage() {
             <Hint>{e.status === 'scheduled' ? 'Das Spiel hat noch nicht begonnen.' : 'Noch keine Tore.'}</Hint>
           )}
           <p className="p-4 text-center text-xs text-[var(--color-muted)]">
-            {e.status === 'live' && 'Aktualisiert alle 30 Sekunden. Minute geschätzt. '}
+            {e.status === 'live' && !e.session && 'Aktualisiert alle 30 Sekunden. Minute geschätzt. '}
             {dataUpdatedAt > 0 && `Stand ${new Date(dataUpdatedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`}
           </p>
         </>

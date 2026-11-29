@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { Competition, EventIncident, EventWithTeams, StandingRow, Team, TopScorer } from '../domain/types'
+import type { Competition, EventIncident, EventWithTeams, RaceResult, StandingRow, Team, TopScorer } from '../domain/types'
 import { isConfigured, supabase } from './supabase'
 import { demoEvents } from './demo'
 import { endOfDay, startOfDay } from '../lib/date'
@@ -102,15 +102,15 @@ export function useCompetitionTeams(competitionId: string) {
 export function useTeam(teamId: string) {
   return useQuery({
     queryKey: ['team', teamId],
-    queryFn: async (): Promise<TeamLite | null> => {
+    queryFn: async (): Promise<(TeamLite & Pick<Team, 'kind' | 'country'>) | null> => {
       if (!supabase) return null
       const { data, error } = await supabase
         .from('team')
-        .select('id, name, short_name, logo_url')
+        .select('id, name, short_name, logo_url, kind, country')
         .eq('id', teamId)
         .maybeSingle()
       if (error) throw error
-      return data as TeamLite | null
+      return data as (TeamLite & Pick<Team, 'kind' | 'country'>) | null
     },
     staleTime: 60 * 60_000,
   })
@@ -226,6 +226,36 @@ export function useEvent(eventId: string) {
     },
     // Live: alle 30 s, sonst alle 5 Minuten
     refetchInterval: (q) => (q.state.data?.event?.status === 'live' ? 30_000 : 5 * 60_000),
+  })
+}
+
+// Ergebnisliste eines Rennens
+export function useRaceResults(eventId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['race-results', eventId],
+    enabled: enabled && !!supabase,
+    queryFn: async (): Promise<RaceResult[]> => {
+      const { data, error } = await supabase!.from('event_result').select('*').eq('event_id', eventId)
+        .order('position', { ascending: true, nullsFirst: false })
+      if (error) throw error
+      return data as RaceResult[]
+    },
+    staleTime: 5 * 60_000,
+  })
+}
+
+// Alle Rennen/Spiele eines Wettbewerbs (aktuelle Saison), chronologisch
+export function useCompetitionEvents(competitionId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['competition-events', competitionId],
+    enabled: enabled && !!supabase,
+    queryFn: async (): Promise<EventWithTeams[]> => {
+      const { data, error } = await supabase!.from('event_view').select('*')
+        .eq('competition->>id', competitionId).order('start_time')
+      if (error) throw error
+      return data as EventWithTeams[]
+    },
+    refetchInterval: (q) => liveInterval(q.state.data),
   })
 }
 

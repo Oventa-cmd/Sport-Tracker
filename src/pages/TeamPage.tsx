@@ -7,6 +7,7 @@ import { MatchCard } from '../components/MatchCard'
 import { TeamLogo } from '../components/TeamLogo'
 import { useTeam, useTeamEvents, useTeamStandings } from '../data/queries'
 import { FormGuide } from '../components/FormGuide'
+import { RankChart } from '../components/RankChart'
 import { Link } from 'react-router-dom'
 import { competitionPath } from '../lib/paths'
 import { calendarAvailable, subscribeUrl } from '../lib/calendar'
@@ -85,6 +86,9 @@ export function TeamPage() {
       })}
 
       {!isRacer && <FormGuide teamId={id} results={results} />}
+      {!isRacer && standings.filter((s) => competitions.find((c) => c.id === s.competition_id)?.type === 'league').map((s) => (
+        <RankChart key={s.season_id} competitionId={s.competition_id} teamId={id} title={competitions.find((c) => c.id === s.competition_id)?.name ?? ''} />
+      ))}
 
       {calendarAvailable && !isRacer && (
         <div className="mx-4 mt-2">

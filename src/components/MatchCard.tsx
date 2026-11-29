@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { EventWithTeams } from '../domain/types'
 import { formatShortDate, formatTime } from '../lib/date'
-import { teamPath } from '../lib/paths'
+import { eventPath } from '../lib/paths'
 import { liveMinuteLabel } from '../lib/liveMinute'
 import { TeamLogo } from './TeamLogo'
 
@@ -19,11 +19,11 @@ function Status({ e, showDate }: { e: EventWithTeams; showDate: boolean }) {
 function Row({ team, showScore, highlight }: { team: EventWithTeams['home']; showScore: boolean; highlight: boolean }) {
   if (!team) return <div className="h-7 text-[var(--color-muted)]">offen</div>
   return (
-    <Link to={teamPath(team.id)} className="flex h-7 items-center gap-2">
+    <div className="flex h-7 items-center gap-2">
       <TeamLogo url={team.logo_url} name={team.short_name ?? team.name} />
       <span className={`flex-1 truncate ${highlight ? 'font-semibold' : ''}`}>{team.name}</span>
       {showScore && <span className="w-6 text-right font-semibold tabular-nums">{team.score ?? '-'}</span>}
-    </Link>
+    </div>
   )
 }
 
@@ -34,14 +34,15 @@ interface Props {
   highlightIds?: string[]
 }
 
+// Ein Spiel in der Liste. Tippen öffnet den Live-Ticker.
 export function MatchCard({ e, showDate = false, showCompetition = false, highlightIds = [] }: Props) {
   const showScore = e.status === 'live' || e.status === 'finished'
   return (
-    <div className="flex min-h-[64px] items-center gap-3 px-4 py-2">
+    <Link to={eventPath(e.id)} className="flex min-h-[64px] items-center gap-3 px-4 py-2 active:bg-black/5 dark:active:bg-white/5">
       <div className="w-12 shrink-0 text-center text-sm">
         <Status e={e} showDate={showDate} />
       </div>
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         {showCompetition && (
           <div className="truncate text-[11px] text-[var(--color-muted)]">
             {e.competition.name}{e.round ? ` · ${e.round}` : ''}
@@ -50,6 +51,6 @@ export function MatchCard({ e, showDate = false, showCompetition = false, highli
         <Row team={e.home} showScore={showScore} highlight={!!e.home && highlightIds.includes(e.home.id)} />
         <Row team={e.away} showScore={showScore} highlight={!!e.away && highlightIds.includes(e.away.id)} />
       </div>
-    </div>
+    </Link>
   )
 }

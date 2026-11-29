@@ -5,7 +5,10 @@ import { FavoriteStar } from '../components/FavoriteStar'
 import { Hint, Section } from '../components/EventSection'
 import { MatchCard } from '../components/MatchCard'
 import { TeamLogo } from '../components/TeamLogo'
-import { useTeam, useTeamEvents } from '../data/queries'
+import { useTeam, useTeamEvents, useTeamStandings } from '../data/queries'
+import { Link } from 'react-router-dom'
+import { competitionPath } from '../lib/paths'
+import { useCompetitions } from '../data/queries'
 
 type Tab = 'upcoming' | 'results'
 
@@ -14,6 +17,8 @@ export function TeamPage() {
   const team = useTeam(id).data
   const { data, isLoading, error } = useTeamEvents([id])
   const [tab, setTab] = useState<Tab>('upcoming')
+  const standings = useTeamStandings(id).data ?? []
+  const competitions = useCompetitions().data ?? []
 
   const { upcoming, results } = useMemo(() => {
     const all = data ?? []
@@ -51,6 +56,28 @@ export function TeamPage() {
           ))}
         </div>
       </PageHeader>
+
+      {standings.map((s) => {
+        const c = competitions.find((x) => x.id === s.competition_id)
+        const stats = [
+          ['Platz', `${s.rank}.`], ['Punkte', s.points], ['Spiele', s.played],
+          ['S-U-N', `${s.won}-${s.drawn}-${s.lost}`], ['Tore', `${s.goals_for}:${s.goals_against}`],
+        ] as const
+        return (
+          <Link key={s.season_id} to={competitionPath(s.competition_id)}
+            className="mx-4 mt-2 block rounded-xl bg-[var(--color-surface)] px-4 py-3">
+            <p className="text-xs font-semibold tracking-wide text-[var(--color-muted)] uppercase">{c?.name ?? 'Liga'} ›</p>
+            <dl className="mt-2 grid grid-cols-5 text-center">
+              {stats.map(([k, v]) => (
+                <div key={k}>
+                  <dd className="text-lg font-semibold tabular-nums">{v}</dd>
+                  <dt className="text-[11px] text-[var(--color-muted)]">{k}</dt>
+                </div>
+              ))}
+            </dl>
+          </Link>
+        )
+      })}
 
       {isLoading && <Hint>Lade Spiele …</Hint>}
       {error && <Hint>Konnte Spiele nicht laden.</Hint>}

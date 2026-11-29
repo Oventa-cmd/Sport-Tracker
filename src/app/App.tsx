@@ -7,6 +7,7 @@ import { FavoritesPage } from '../pages/FavoritesPage'
 import { SettingsPage } from '../pages/SettingsPage'
 import { CompetitionPage } from '../pages/CompetitionPage'
 import { TeamPage } from '../pages/TeamPage'
+import { EventPage } from '../pages/EventPage'
 
 export function App() {
   // Beim Seitenwechsel nach oben scrollen
@@ -24,6 +25,7 @@ export function App() {
           <Route path="/wettbewerbe" element={<CompetitionsPage />} />
           <Route path="/wettbewerbe/:id" element={<CompetitionPage />} />
           <Route path="/team/:id" element={<TeamPage />} />
+          <Route path="/spiel/:id" element={<EventPage />} />
           <Route path="/favoriten" element={<FavoritesPage />} />
           <Route path="/einstellungen" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

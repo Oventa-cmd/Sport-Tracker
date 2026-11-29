@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { Competition, EventWithTeams, Team } from '../domain/types'
+import type { Competition, EventIncident, EventWithTeams, StandingRow, Team, TopScorer } from '../domain/types'
 import { isConfigured, supabase } from './supabase'
 import { demoEvents } from './demo'
 import { endOfDay, startOfDay } from '../lib/date'
@@ -118,6 +118,77 @@ export function useTeamSearch(term: string) {
       return data as TeamLite[]
     },
     staleTime: 60 * 60_000,
+  })
+}
+
+// Tabelle eines Wettbewerbs
+export function useStandings(competitionId: string) {
+  return useQuery({
+    queryKey: ['standings', competitionId],
+    queryFn: async (): Promise<StandingRow[]> => {
+      if (!supabase) return []
+      const { data, error } = await supabase
+        .from('standing_view')
+        .select('*')
+        .eq('competition_id', competitionId)
+        .order('rank')
+      if (error) throw error
+      return data as StandingRow[]
+    },
+    refetchInterval: 5 * 60_000,
+  })
+}
+
+// Tabellenplätze eines Teams (alle Wettbewerbe mit Tabelle)
+export function useTeamStandings(teamId: string) {
+  return useQuery({
+    queryKey: ['team-standings', teamId],
+    queryFn: async (): Promise<StandingRow[]> => {
+      if (!supabase) return []
+      const { data, error } = await supabase.from('standing_view').select('*').eq('team_id', teamId)
+      if (error) throw error
+      return data as StandingRow[]
+    },
+    refetchInterval: 5 * 60_000,
+  })
+}
+
+// Torjäger eines Wettbewerbs
+export function useTopScorers(competitionId: string) {
+  return useQuery({
+    queryKey: ['scorers', competitionId],
+    queryFn: async (): Promise<TopScorer[]> => {
+      if (!supabase) return []
+      const { data, error } = await supabase
+        .from('top_scorer')
+        .select('*')
+        .eq('competition_id', competitionId)
+        .order('goals', { ascending: false })
+        .order('player')
+        .limit(30)
+      if (error) throw error
+      return data as TopScorer[]
+    },
+    refetchInterval: 5 * 60_000,
+  })
+}
+
+// Ein Spiel mit Ereignissen (Live-Ticker)
+export function useEvent(eventId: string) {
+  return useQuery({
+    queryKey: ['event', eventId],
+    queryFn: async (): Promise<{ event: EventWithTeams | null; incidents: EventIncident[] }> => {
+      if (!supabase) return { event: demoEvents.find((e) => e.id === eventId) ?? null, incidents: [] }
+      const [ev, inc] = await Promise.all([
+        supabase.from('event_view').select('*').eq('id', eventId).maybeSingle(),
+        supabase.from('event_incident').select('*').eq('event_id', eventId).order('minute'),
+      ])
+      if (ev.error) throw ev.error
+      if (inc.error) throw inc.error
+      return { event: ev.data as EventWithTeams | null, incidents: inc.data as EventIncident[] }
+    },
+    // Live: alle 30 s, sonst alle 5 Minuten
+    refetchInterval: (q) => (q.state.data?.event?.status === 'live' ? 30_000 : 5 * 60_000),
   })
 }
 

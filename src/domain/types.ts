@@ -91,3 +91,21 @@ export interface EventWithTeams extends SportEvent {
   home: (Pick<Team, 'id' | 'name' | 'short_name' | 'logo_url'> & { score: number | null }) | null
   away: (Pick<Team, 'id' | 'name' | 'short_name' | 'logo_url'> & { score: number | null }) | null
 }
+
+export interface StandingRow extends Standing {
+  competition_id: string
+  name: string
+  short_name: string | null
+  logo_url: string | null
+}
+
+export interface TopScorer {
+  competition_id: string
+  player: string
+  team_id: string
+  team_name: string
+  short_name: string | null
+  logo_url: string | null
+  goals: number
+  penalties: number
+}

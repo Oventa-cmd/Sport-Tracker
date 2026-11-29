@@ -70,3 +70,7 @@ body {
 
 /* Tipp-Feedback für Listen und Karten */
 a, button { touch-action: manipulation; }
+
+/* Seitlich scrollbare Leisten ohne Scrollbalken */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

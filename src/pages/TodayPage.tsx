@@ -1,20 +1,34 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { MatchCard } from '../components/MatchCard'
 import { useEventsOn, useTeamEvents } from '../data/queries'
 import { useFavorites } from '../data/favorites'
 import { Section } from '../components/EventSection'
 import { isConfigured } from '../data/supabase'
-import { addDays, formatDay, isSameDay } from '../lib/date'
+import { dayDiff, formatLongDate, fromDateParam, relativeDay, startOfDay, toDateParam } from '../lib/date'
+import { DatePickerButton, DayStrip } from '../components/DayStrip'
 import type { EventWithTeams } from '../domain/types'
-import { useTabParam } from '../app/nav'
-
-const OFFSETS = ['-1', '0', '1', '2'] as const
 
 export function TodayPage() {
-  // Gewählter Tag steht in der URL (?tag=1), so bleibt er nach dem Zurückkommen erhalten
-  const { tab: offset, setTab: setOffset, anim } = useTabParam(OFFSETS, '0', { param: 'tag', swipe: false })
-  const day = useMemo(() => addDays(new Date(), Number(offset)), [offset])
+  // Gewählter Tag steht in der URL (?tag=2026-12-05), so bleibt er nach dem Zurückkommen erhalten
+  const [params, setParams] = useSearchParams()
+  const dayKey = params.get('tag') ?? toDateParam(new Date())
+  const day = useMemo(() => startOfDay(fromDateParam(dayKey) ?? new Date()), [dayKey])
+  const isToday = dayDiff(day, new Date()) === 0
+  const setDay = (d: Date) => {
+    const next = new URLSearchParams(params)
+    if (dayDiff(d, new Date()) === 0) next.delete('tag')
+    else next.set('tag', toDateParam(d))
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
+  // Animation: späterer Tag kommt von rechts, früherer von links
+  const prevDay = useRef(day)
+  const anim = useRef('')
+  if (prevDay.current.getTime() !== day.getTime()) {
+    anim.current = day > prevDay.current ? 'anim-forward' : 'anim-back'
+    prevDay.current = day
+  }
   const { data, isLoading, error, dataUpdatedAt } = useEventsOn(day)
   const { ids: favIds } = useFavorites()
   const isFav = (e: EventWithTeams) =>
@@ -38,25 +52,23 @@ export function TodayPage() {
 
   return (
     <>
-      <PageHeader title="Meine Spiele">
-        <div className="mt-2 flex gap-2 overflow-x-auto">
-          {OFFSETS.map((o) => {
-            const d = addDays(new Date(), Number(o))
-            const active = o === offset
-            const label = isSameDay(d, new Date()) ? 'Heute' : formatDay(d)
-            return (
-              <button
-                key={o}
-                onClick={() => setOffset(o)}
-                className={`min-h-[44px] shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${
-                  active ? 'bg-[var(--color-accent)] text-white' : 'bg-[var(--color-surface)]'
-                }`}
-              >
-                {label}
+      <PageHeader
+        title="Meine Spiele"
+        action={
+          <>
+            {!isToday && (
+              <button onClick={() => setDay(new Date())} className="min-h-[44px] px-2 text-sm font-medium text-[var(--color-accent)] active:opacity-60">
+                Heute
               </button>
-            )
-          })}
-        </div>
+            )}
+            <DatePickerButton day={day} onSelect={setDay} />
+          </>
+        }
+      >
+        <DayStrip day={day} onSelect={setDay} favIds={favIds} />
+        <p className="mt-1 text-xs text-[var(--color-muted)]">
+          {relativeDay(day) ? `${relativeDay(day)}, ` : ''}{formatLongDate(day)}
+        </p>
       </PageHeader>
 
       {!isConfigured && (
@@ -65,7 +77,7 @@ export function TodayPage() {
         </p>
       )}
 
-      <div key={offset} className={anim}>
+      <div key={dayKey} className={anim.current}>
       {isLoading && <p className="p-4 text-[var(--color-muted)]">Lade Spiele …</p>}
       {error && <p className="p-4 text-[var(--color-live)]">Konnte Spiele nicht laden. Zeige letzten Stand, falls vorhanden.</p>}
       {data && data.length === 0 && <p className="p-4 text-[var(--color-muted)]">Keine Spiele an diesem Tag.</p>}

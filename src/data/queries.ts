@@ -29,6 +29,26 @@ export function useEventsOn(day: Date) {
   })
 }
 
+// An welchen Tagen gibt es Spiele (und mit Favoriten)? Für die Punkte in der Tagesleiste.
+export function useMatchDays(from: Date, to: Date) {
+  return useQuery({
+    queryKey: ['match-days', startOfDay(from).toISOString(), endOfDay(to).toISOString()],
+    queryFn: async (): Promise<{ start_time: string; team_ids: string[] }[]> => {
+      if (!supabase) return demoEvents.map((e) => ({ start_time: e.start_time, team_ids: [e.home?.id, e.away?.id].filter(Boolean) as string[] }))
+      const { data, error } = await supabase
+        .from('event_view')
+        .select('start_time,home,away')
+        .gte('start_time', startOfDay(from).toISOString())
+        .lte('start_time', endOfDay(to).toISOString())
+      if (error) throw error
+      return (data as Pick<EventWithTeams, 'start_time' | 'home' | 'away'>[]).map((e) => ({
+        start_time: e.start_time, team_ids: [e.home?.id, e.away?.id].filter(Boolean) as string[],
+      }))
+    },
+    staleTime: 10 * 60_000,
+  })
+}
+
 // Alle Wettbewerbe
 export function useCompetitions() {
   return useQuery({

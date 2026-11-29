@@ -83,6 +83,22 @@ export async function fetchOpenLigaDB(now = new Date()): Promise<SyncBatch> {
     })
 
     const matches = await get<OMatch[]>(`/getmatchdata/${c.shortcut}/${year}`)
+
+    // Noch nicht terminierte Spieltage erkennen: Alle (mind. 3) offenen Spiele
+    // eines Spieltags haben dieselbe Platzhalter-Anstoßzeit.
+    const roundTimes = new Map<string, { n: number; times: Set<string> }>()
+    for (const m of matches) {
+      if (m.matchIsFinished) continue
+      const key = m.group?.groupName ?? ''
+      const r = roundTimes.get(key) ?? { n: 0, times: new Set<string>() }
+      r.n++
+      r.times.add(m.matchDateTimeUTC)
+      roundTimes.set(key, r)
+    }
+    const isPlaceholder = (m: OMatch) => {
+      const r = roundTimes.get(m.group?.groupName ?? '')
+      return !m.matchIsFinished && !!r && r.n >= 3 && r.times.size === 1
+    }
     for (const m of matches) {
       const eventId = `oldb:match:${m.matchID}`
       const { status, minute } = liveState(m, now.getTime())
@@ -98,6 +114,7 @@ export async function fetchOpenLigaDB(now = new Date()): Promise<SyncBatch> {
         start_time: new Date(m.matchDateTimeUTC).toISOString(), status, minute,
         venue: m.location?.locationStadium ?? m.location?.locationCity ?? null,
         updated_at: now.toISOString(),
+        time_confirmed: status !== 'scheduled' || !isPlaceholder(m),
       })
       batch.participants.push(
         { event_id: eventId, team_id: teamId(m.team1.teamId), role: 'home', score: score1 },

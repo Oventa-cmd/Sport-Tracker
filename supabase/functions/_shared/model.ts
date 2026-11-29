@@ -17,6 +17,7 @@ export interface EventRow {
   id: string; season_id: string; round: string | null; start_time: string
   status: 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled'
   minute: number | null; venue: string | null; updated_at: string
+  time_confirmed: boolean
 }
 export interface ParticipantRow {
   event_id: string; team_id: string; role: 'home' | 'away'; score: number | null

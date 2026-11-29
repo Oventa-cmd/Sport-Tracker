@@ -13,6 +13,10 @@ function Status({ e, showDate }: { e: EventWithTeams; showDate: boolean }) {
   if (e.status === 'finished') return <span className="text-[var(--color-muted)]">{date}{showDate ? '' : 'Ende'}</span>
   if (e.status === 'postponed') return <span className="text-[var(--color-muted)]">{date}Verl.</span>
   if (e.status === 'cancelled') return <span className="text-[var(--color-muted)]">{date}Abges.</span>
+  if (e.time_confirmed === false) {
+    // Spieltag noch nicht terminiert: keine erfundene Uhrzeit zeigen
+    return <span className="text-[var(--color-muted)]">{date}<span className="text-xs">offen</span></span>
+  }
   return <span className="text-[var(--color-muted)]">{date}{formatTime(e.start_time)}</span>
 }
 

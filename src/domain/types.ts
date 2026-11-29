@@ -48,6 +48,8 @@ export interface SportEvent {
   minute: number | null
   venue: string | null
   updated_at: string
+  // false = Anstoßzeit ist nur ein Platzhalter, Spieltag noch nicht terminiert
+  time_confirmed: boolean
 }
 
 export type ParticipantRole = 'home' | 'away' | 'participant'

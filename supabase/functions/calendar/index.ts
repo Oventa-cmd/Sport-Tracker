@@ -15,6 +15,7 @@ interface Row {
   round: string | null
   venue: string | null
   updated_at: string
+  time_confirmed: boolean
   competition: { name: string }
   home: { name: string; score: number | null } | null
   away: { name: string; score: number | null } | null
@@ -26,15 +27,30 @@ function toIcs(r: Row): IcsEvent {
   const finished = r.status === 'finished' && r.home?.score != null && r.away?.score != null
   const summary = finished ? `${home} ${r.home!.score}:${r.away!.score} ${away}` : `${home} – ${away}`
   const status = r.status === 'postponed' ? ' (verlegt)' : r.status === 'cancelled' ? ' (abgesagt)' : ''
+  const open = r.status === 'scheduled' && r.time_confirmed === false
   return {
     uid: `${r.id.replace(/[^a-zA-Z0-9]/g, '-')}@sport-tracker`,
     start: r.start_time,
     durationMinutes: 115,
-    summary: '⚽ ' + summary + status,
-    description: [r.competition.name, r.round].filter(Boolean).join(' · '),
+    summary: '⚽ ' + summary + status + (open ? ' (Anstoß offen)' : ''),
+    description: [r.competition.name, r.round].filter(Boolean).join(' · ') +
+      (open ? '\nGenauer Termin noch nicht angesetzt. Wird automatisch aktualisiert.' : ''),
+    ...(open ? matchdaySpan(r.start_time) : {}),
     location: r.venue,
     updated: r.updated_at,
   }
+}
+
+// Platzhalter-Datum -> ganztägiger Zeitraum des Spieltags:
+// Samstag = Fr bis So, Dienstag/Mittwoch = Di bis Mi (englische Woche)
+function matchdaySpan(iso: string): { start: string; allDayUntil: string } {
+  const d = new Date(iso)
+  const wd = d.getUTCDay() // 0 So … 6 Sa
+  const addDays = (n: number) => new Date(d.getTime() + n * 864e5).toISOString()
+  if (wd === 6) return { start: addDays(-1), allDayUntil: addDays(2) }
+  if (wd === 2) return { start: d.toISOString(), allDayUntil: addDays(2) }
+  if (wd === 3) return { start: addDays(-1), allDayUntil: addDays(1) }
+  return { start: d.toISOString(), allDayUntil: addDays(1) }
 }
 
 function fail(status: number, message: string) {

@@ -13,6 +13,8 @@ const dateTime = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
 })
 
+const dateOnly = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
+
 function TeamHead({ team }: { team: EventWithTeams['home'] }) {
   if (!team) return <div className="flex-1 text-center text-[var(--color-muted)]">offen</div>
   return (
@@ -29,7 +31,9 @@ function statusText(e: EventWithTeams): string {
     case 'finished': return 'Beendet'
     case 'postponed': return 'Verlegt'
     case 'cancelled': return 'Abgesagt'
-    default: return 'Anstoß ' + new Date(e.start_time).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+    default:
+      if (e.time_confirmed === false) return 'Anstoß offen'
+      return 'Anstoß ' + new Date(e.start_time).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
   }
 }
 
@@ -75,7 +79,10 @@ export function EventPage() {
         <>
           <section className="mx-4 mt-2 rounded-xl bg-[var(--color-surface)] p-4">
             <p className="text-center text-xs text-[var(--color-muted)]">
-              {e.round ? `${e.round} · ` : ''}{dateTime.format(new Date(e.start_time))}
+              {e.round ? `${e.round} · ` : ''}
+              {e.time_confirmed === false
+                ? `um den ${dateOnly.format(new Date(e.start_time))}, noch nicht terminiert`
+                : dateTime.format(new Date(e.start_time))}
             </p>
             <div className="mt-3 flex items-start gap-2">
               <TeamHead team={e.home} />
@@ -95,6 +102,12 @@ export function EventPage() {
           {calendarAvailable && e.status === 'scheduled' && (
             <div className="mx-4 mt-3">
               <CalendarButton href={eventIcsUrl(e.id)}>Zum Kalender hinzufügen</CalendarButton>
+              {e.time_confirmed === false && (
+                <p className="mt-2 text-xs text-[var(--color-muted)]">
+                  Wird als ganztägiger Termin über das Spieltag-Wochenende eingetragen.
+                  Für automatische Aktualisierung den Spielplan des Vereins abonnieren.
+                </p>
+              )}
             </div>
           )}
 

@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef } from 'react'
 import { addDays, dayDiff, dayMonth, relativeDay, toDateParam, weekdayShort } from '../lib/date'
 import { useMatchDays } from '../data/queries'
 
-// Wischbare Tagesleiste mit Punkten für Spieltage (grün = mit Favoriten)
+// Wischbare Tagesleiste: nur Tage mit Spielen (plus heute und der gewählte Tag).
+// Punkt grün = ein Favorit spielt.
 export function DayStrip({ day, onSelect, favIds }: { day: Date; onSelect: (d: Date) => void; favIds: string[] }) {
   const today = new Date()
-  // Fenster: 2 Wochen zurück, 6 Wochen vor. Liegt der Tag weiter weg, wandert das Fenster mit.
-  const anchor = Math.abs(dayDiff(day, today)) > 35 ? day : today
+  // Fenster: 1 Monat zurück, 3 Monate vor. Liegt der Tag weiter weg, wandert das Fenster mit.
+  const anchor = dayDiff(day, today) < -30 || dayDiff(day, today) > 90 ? day : today
   const anchorKey = toDateParam(anchor)
-  const days = useMemo(() => Array.from({ length: 57 }, (_, i) => addDays(anchor, i - 14)), [anchorKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  const matchDays = useMatchDays(days[0], days[days.length - 1]).data
+  const allDays = useMemo(() => Array.from({ length: 121 }, (_, i) => addDays(anchor, i - 30)), [anchorKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const matchDays = useMatchDays(allDays[0], allDays[allDays.length - 1]).data
 
   const marks = useMemo(() => {
     const m = new Map<string, 'fav' | 'any'>()
@@ -21,9 +22,19 @@ export function DayStrip({ day, onSelect, favIds }: { day: Date; onSelect: (d: D
     return m
   }, [matchDays, favIds])
 
+  // Leere Tage ausblenden. Heute und der gewählte Tag bleiben immer sichtbar.
+  const selKey = toDateParam(day)
+  const todayKey = toDateParam(today)
+  const days = useMemo(() => {
+    if (!matchDays) return allDays.slice(23, 37) // solange geladen wird: 1 Woche um heute
+    return allDays.filter((d) => {
+      const k = toDateParam(d)
+      return marks.has(k) || k === todayKey || k === selKey
+    })
+  }, [allDays, matchDays, marks, todayKey, selKey])
+
   // Gewählten Tag in die Mitte scrollen
   const strip = useRef<HTMLDivElement>(null)
-  const selKey = toDateParam(day)
   const first = useRef(true)
   useEffect(() => {
     const el = strip.current?.querySelector<HTMLElement>(`[data-day="${selKey}"]`)
@@ -32,7 +43,7 @@ export function DayStrip({ day, onSelect, favIds }: { day: Date; onSelect: (d: D
     const left = el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2
     box.scrollTo({ left, behavior: first.current ? 'auto' : 'smooth' })
     first.current = false
-  }, [selKey, anchorKey])
+  }, [selKey, anchorKey, days.length])
 
   return (
     <div ref={strip} className="no-scrollbar -mx-4 flex snap-x gap-1.5 overflow-x-auto px-4 py-1">

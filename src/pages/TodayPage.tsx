@@ -2,11 +2,11 @@ import { useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { MatchCard } from '../components/MatchCard'
-import { useEventsOn, useTeamEvents } from '../data/queries'
+import { useEventsOn, useNextMatchDay, useTeamEvents } from '../data/queries'
 import { useFavorites } from '../data/favorites'
 import { Section } from '../components/EventSection'
 import { isConfigured } from '../data/supabase'
-import { dayDiff, formatLongDate, fromDateParam, relativeDay, startOfDay, toDateParam } from '../lib/date'
+import { dayDiff, formatDay, formatLongDate, fromDateParam, relativeDay, startOfDay, toDateParam } from '../lib/date'
 import { DatePickerButton, DayStrip } from '../components/DayStrip'
 import type { EventWithTeams } from '../domain/types'
 
@@ -30,6 +30,7 @@ export function TodayPage() {
     prevDay.current = day
   }
   const { data, isLoading, error, dataUpdatedAt } = useEventsOn(day)
+  const nextDay = useNextMatchDay(day, !!data && data.length === 0).data
   const { ids: favIds } = useFavorites()
   const isFav = (e: EventWithTeams) =>
     (!!e.home && favIds.includes(e.home.id)) || (!!e.away && favIds.includes(e.away.id))
@@ -80,7 +81,17 @@ export function TodayPage() {
       <div key={dayKey} className={anim.current}>
       {isLoading && <p className="p-4 text-[var(--color-muted)]">Lade Spiele …</p>}
       {error && <p className="p-4 text-[var(--color-live)]">Konnte Spiele nicht laden. Zeige letzten Stand, falls vorhanden.</p>}
-      {data && data.length === 0 && <p className="p-4 text-[var(--color-muted)]">Keine Spiele an diesem Tag.</p>}
+      {data && data.length === 0 && (
+        <div className="p-4 text-[var(--color-muted)]">
+          <p>Keine Spiele an diesem Tag.</p>
+          {nextDay && (
+            <button onClick={() => setDay(new Date(nextDay))}
+              className="mt-3 min-h-[44px] rounded-xl bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-accent)] active:opacity-60">
+              Nächster Spieltag: {formatDay(new Date(nextDay))} ›
+            </button>
+          )}
+        </div>
+      )}
 
       {favToday.length > 0 && (
         <Section title="Favoriten">

@@ -49,6 +49,23 @@ export function useMatchDays(from: Date, to: Date) {
   })
 }
 
+// Nächster Tag nach `day`, an dem gespielt wird (für "Keine Spiele"-Hinweis)
+export function useNextMatchDay(day: Date, enabled: boolean) {
+  return useQuery({
+    queryKey: ['next-match-day', startOfDay(day).toISOString()],
+    enabled: enabled && !!supabase,
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase!
+        .from('event_view').select('start_time')
+        .gt('start_time', endOfDay(day).toISOString())
+        .order('start_time').limit(1)
+      if (error) throw error
+      return (data?.[0]?.start_time as string | undefined) ?? null
+    },
+    staleTime: 10 * 60_000,
+  })
+}
+
 // Alle Wettbewerbe
 export function useCompetitions() {
   return useQuery({

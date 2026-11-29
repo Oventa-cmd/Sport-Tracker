@@ -72,7 +72,8 @@ function LeaguePage({ id, competition }: { id: string; competition?: Competition
 }
 
 // Rennserie (F1, MotoGP): Rennen, Fahrer-WM, Team-WM
-function SeriesPage({ competition }: { competition: Competition }) {
+// root: direkt als Tab-Seite (ohne Zurück), wenn die Sportart nur diese Serie hat
+export function SeriesPage({ competition, root = false }: { competition: Competition; root?: boolean }) {
   const id = competition.id
   const { ids: favIds } = useFavorites()
   const standings = useStandings(id)
@@ -97,7 +98,7 @@ function SeriesPage({ competition }: { competition: Competition }) {
 
   return (
     <>
-      <PageHeader title={competition.name} back>
+      <PageHeader title={competition.name} back={!root}>
         <Segmented value={tab} options={options} onChange={setTab} />
       </PageHeader>
       <div key={tab} className={`pb-4 ${anim}`}>

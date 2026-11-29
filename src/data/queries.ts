@@ -33,16 +33,16 @@ export function useEventsOn(day: Date) {
 export function useMatchDays(from: Date, to: Date) {
   return useQuery({
     queryKey: ['match-days', startOfDay(from).toISOString(), endOfDay(to).toISOString()],
-    queryFn: async (): Promise<{ start_time: string; team_ids: string[] }[]> => {
-      if (!supabase) return demoEvents.map((e) => ({ start_time: e.start_time, team_ids: [e.home?.id, e.away?.id].filter(Boolean) as string[] }))
+    queryFn: async (): Promise<{ id: string; start_time: string; team_ids: string[] }[]> => {
+      if (!supabase) return demoEvents.map((e) => ({ id: e.id, start_time: e.start_time, team_ids: [e.home?.id, e.away?.id].filter(Boolean) as string[] }))
       const { data, error } = await supabase
         .from('event_view')
-        .select('start_time,home,away')
+        .select('id,start_time,home,away')
         .gte('start_time', startOfDay(from).toISOString())
         .lte('start_time', endOfDay(to).toISOString())
       if (error) throw error
-      return (data as Pick<EventWithTeams, 'start_time' | 'home' | 'away'>[]).map((e) => ({
-        start_time: e.start_time, team_ids: [e.home?.id, e.away?.id].filter(Boolean) as string[],
+      return (data as Pick<EventWithTeams, 'id' | 'start_time' | 'home' | 'away'>[]).map((e) => ({
+        id: e.id, start_time: e.start_time, team_ids: [e.home?.id, e.away?.id].filter(Boolean) as string[],
       }))
     },
     staleTime: 10 * 60_000,
@@ -50,14 +50,15 @@ export function useMatchDays(from: Date, to: Date) {
 }
 
 // Nächster Tag nach `day`, an dem gespielt wird (für "Keine Spiele"-Hinweis)
-export function useNextMatchDay(day: Date, enabled: boolean) {
+export function useNextMatchDay(day: Date, enabled: boolean, idPrefix = '') {
   return useQuery({
-    queryKey: ['next-match-day', startOfDay(day).toISOString()],
+    queryKey: ['next-match-day', idPrefix, startOfDay(day).toISOString()],
     enabled: enabled && !!supabase,
     queryFn: async (): Promise<string | null> => {
       const { data, error } = await supabase!
         .from('event_view').select('start_time')
         .gt('start_time', endOfDay(day).toISOString())
+        .like('id', `${idPrefix}%`)
         .order('start_time').limit(1)
       if (error) throw error
       return (data?.[0]?.start_time as string | undefined) ?? null

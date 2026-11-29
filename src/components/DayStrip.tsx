@@ -4,7 +4,7 @@ import { useMatchDays } from '../data/queries'
 
 // Wischbare Tagesleiste: nur Tage mit Spielen (plus heute und der gewählte Tag).
 // Punkt grün = ein Favorit spielt.
-export function DayStrip({ day, onSelect, favIds }: { day: Date; onSelect: (d: Date) => void; favIds: string[] }) {
+export function DayStrip({ day, onSelect, favIds, idPrefix = '' }: { day: Date; onSelect: (d: Date) => void; favIds: string[]; idPrefix?: string }) {
   const today = new Date()
   // Fenster: 1 Monat zurück, 3 Monate vor. Liegt der Tag weiter weg, wandert das Fenster mit.
   const anchor = dayDiff(day, today) < -30 || dayDiff(day, today) > 90 ? day : today
@@ -15,12 +15,13 @@ export function DayStrip({ day, onSelect, favIds }: { day: Date; onSelect: (d: D
   const marks = useMemo(() => {
     const m = new Map<string, 'fav' | 'any'>()
     for (const e of matchDays ?? []) {
+      if (!e.id.startsWith(idPrefix)) continue
       const k = toDateParam(new Date(e.start_time))
       if (e.team_ids.some((t) => favIds.includes(t))) m.set(k, 'fav')
       else if (!m.has(k)) m.set(k, 'any')
     }
     return m
-  }, [matchDays, favIds])
+  }, [matchDays, favIds, idPrefix])
 
   // Leere Tage ausblenden. Heute und der gewählte Tag bleiben immer sichtbar.
   const selKey = toDateParam(day)

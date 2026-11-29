@@ -9,6 +9,7 @@ import { isConfigured } from '../data/supabase'
 import { dayDiff, formatDay, formatLongDate, fromDateParam, relativeDay, startOfDay, toDateParam } from '../lib/date'
 import { DatePickerButton, DayStrip } from '../components/DayStrip'
 import type { EventWithTeams } from '../domain/types'
+import { sportOfId, useSport } from '../app/sport'
 
 export function TodayPage() {
   // Gewählter Tag steht in der URL (?tag=2026-12-05), so bleibt er nach dem Zurückkommen erhalten
@@ -29,9 +30,13 @@ export function TodayPage() {
     anim.current = day > prevDay.current ? 'anim-forward' : 'anim-back'
     prevDay.current = day
   }
-  const { data, isLoading, error, dataUpdatedAt } = useEventsOn(day)
-  const nextDay = useNextMatchDay(day, !!data && data.length === 0).data
-  const { ids: favIds } = useFavorites()
+  // Nur die Sportart des Drehtellers
+  const { sport } = useSport()
+  const query = useEventsOn(day)
+  const { isLoading, error, dataUpdatedAt } = query
+  const data = useMemo(() => query.data?.filter((e) => sportOfId(e.id) === sport.id), [query.data, sport.id])
+  const nextDay = useNextMatchDay(day, !!data && data.length === 0, sport.prefix).data
+  const favIds = useFavorites().ids.filter((id) => sportOfId(id) === sport.id)
   const isFav = (e: EventWithTeams) =>
     (!!e.home && favIds.includes(e.home.id)) || (!!e.away && favIds.includes(e.away.id))
   const favToday = (data ?? []).filter(isFav)
@@ -54,7 +59,7 @@ export function TodayPage() {
   return (
     <>
       <PageHeader
-        title="Meine Spiele"
+        title={sport.title}
         action={
           <>
             {!isToday && (
@@ -66,7 +71,7 @@ export function TodayPage() {
           </>
         }
       >
-        <DayStrip day={day} onSelect={setDay} favIds={favIds} />
+        <DayStrip day={day} onSelect={setDay} favIds={favIds} idPrefix={sport.prefix} />
         <p className="mt-1 text-xs text-[var(--color-muted)]">
           {relativeDay(day) ? `${relativeDay(day)}, ` : ''}{formatLongDate(day)}
         </p>
@@ -83,11 +88,11 @@ export function TodayPage() {
       {error && <p className="p-4 text-[var(--color-live)]">Konnte Spiele nicht laden. Zeige letzten Stand, falls vorhanden.</p>}
       {data && data.length === 0 && (
         <div className="p-4 text-[var(--color-muted)]">
-          <p>Keine Spiele an diesem Tag.</p>
+          <p>Keine {sport.noun} an diesem Tag.</p>
           {nextDay && (
             <button onClick={() => setDay(new Date(nextDay))}
               className="mt-3 min-h-[44px] rounded-xl bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-accent)] active:opacity-60">
-              Nächster Spieltag: {formatDay(new Date(nextDay))} ›
+              {sport.id === 'football' ? 'Nächster Spieltag' : 'Nächstes Rennen'}: {formatDay(new Date(nextDay))} ›
             </button>
           )}
         </div>
@@ -99,7 +104,7 @@ export function TodayPage() {
         </Section>
       )}
       {favToday.length === 0 && nextFav && (
-        <Section title="Nächstes Spiel deiner Favoriten">
+        <Section title={sport.id === 'football' ? 'Nächstes Spiel deiner Favoriten' : 'Nächstes Rennen'}>
           <MatchCard e={nextFav} showDate showCompetition highlightIds={favIds} />
         </Section>
       )}

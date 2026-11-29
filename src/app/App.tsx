@@ -14,6 +14,8 @@ import { useFollowedEvents } from '../data/followed'
 import { syncFavorites } from '../lib/push'
 import { TABS, currentPageSwipe, goBack, isTabRoot, tabOf, type NavState, type TabRoot } from './nav'
 import { useGestures } from './useGestures'
+import { SportWheel } from './SportWheel'
+import { useSport } from './sport'
 
 const standalone =
   window.matchMedia('(display-mode: standalone)').matches ||
@@ -43,7 +45,20 @@ export function App() {
 
   // Animationsrichtung: Tab-Wechsel bringt sie im State mit, sonst vor (neu) / zurück
   const state = location.state as NavState | null
-  const dir = state?.dir ?? (navType === 'POP' ? 'back' : navType === 'PUSH' ? 'forward' : null)
+  const { sport, dir: sportDir } = useSport()
+  const prevSport = useRef<string>(sport.id)
+  const turned = prevSport.current !== sport.id
+  const dir = turned ? sportDir : state?.dir ?? (navType === 'POP' ? 'back' : navType === 'PUSH' ? 'forward' : null)
+
+  // Neue Sportart: App baut sich neu auf, jeder Tab startet wieder an seinem Anfang
+  useEffect(() => {
+    if (!turned) return
+    prevSport.current = sport.id
+    lastPath.current = {}
+    scrollPos.clear()
+    main.current?.scrollTo({ top: 0 })
+    if (pathname !== activeTab.current || search) navigate(activeTab.current, { replace: true, state: { dir: sportDir ?? 'forward' } satisfies NavState })
+  })
   const anim = dir === 'back' ? 'anim-back' : dir === 'forward' ? 'anim-forward' : ''
 
   // Scroll: neue Seite oben, beim Zurück/Tab-Wechsel die alte Position
@@ -110,7 +125,7 @@ export function App() {
             <span className="pull-spinner h-5 w-5 rounded-full border-2 border-current border-t-transparent" />
           </div>
         </div>
-        <div ref={page} key={pathname} className={anim}>
+        <div ref={page} key={sport.id + pathname} className={anim}>
           <Routes>
             <Route path="/" element={<TodayPage />} />
             <Route path="/wettbewerbe" element={<CompetitionsPage />} />
@@ -123,6 +138,7 @@ export function App() {
           </Routes>
         </div>
       </main>
+      <SportWheel />
       <TabBar active={activeTab.current} onSelect={openTab} />
     </div>
   )

@@ -1,0 +1,13 @@
+// Cloudflare Worker, der nur die gebaute App (statische Dateien) ausliefert.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sport-tracker",
+  "compatibility_date": "2026-11-01",
+  // Vor jedem Deploy die App bauen
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    // Unbekannte Pfade (z. B. /favoriten) liefern index.html, React Router übernimmt
+    "not_found_handling": "single-page-application"
+  }
+}
